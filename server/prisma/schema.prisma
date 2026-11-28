@@ -1,0 +1,12 @@
+// Prisma schema for Sweety Blood Glucose Tracker
+// Models will be added in subsequent tasks.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
