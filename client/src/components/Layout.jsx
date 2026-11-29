@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', to: '/dashboard', available: true },
-  { label: 'Readings', to: '/readings', available: false },
+  { label: 'Readings', to: '/readings', available: true },
   { label: 'Reports', to: '/reports', available: false },
 ];
 

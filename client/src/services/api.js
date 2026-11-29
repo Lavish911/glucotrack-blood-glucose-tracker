@@ -108,4 +108,90 @@ export async function getMe() {
   return user;
 }
 
+export function isRequestCanceled(err) {
+  return axios.isCancel(err) || err?.code === 'ERR_CANCELED';
+}
+
+/* ── Readings CRUD ── */
+
+export async function createReading({ date, slot, glucoseLevel }) {
+  const res = await api.post('/readings', {
+    date,
+    slot,
+    glucoseLevel: Number(glucoseLevel),
+  });
+  return res.data.reading;
+}
+
+export async function listReadings(filters = {}, config = {}) {
+  const params = {};
+  if (filters.date) {
+    params.date = filters.date;
+  } else if (filters.month) {
+    params.month = filters.month;
+  }
+
+  const res = await api.get('/readings', {
+    ...config,
+    params,
+  });
+  return res.data.readings;
+}
+
+export async function getReadingById(id, config = {}) {
+  const res = await api.get(`/readings/${encodeURIComponent(id)}`, config);
+  return res.data.reading;
+}
+
+export async function updateReading(id, { date, slot, glucoseLevel }) {
+  const payload = {};
+  if (date !== undefined) payload.date = date;
+  if (slot !== undefined) payload.slot = slot;
+  if (glucoseLevel !== undefined) payload.glucoseLevel = Number(glucoseLevel);
+
+  const res = await api.patch(`/readings/${encodeURIComponent(id)}`, payload);
+  return res.data.reading;
+}
+
+export async function deleteReading(id) {
+  await api.delete(`/readings/${encodeURIComponent(id)}`);
+}
+
+/* ── Reports ── */
+
+function parseReportPayload(data) {
+  if (!data || data.success !== true || !data.summary || !data.period) {
+    throw new Error('Unexpected report response from server.');
+  }
+  return {
+    period: data.period,
+    summary: data.summary,
+    readings: Array.isArray(data.readings) ? data.readings : [],
+    dailyBreakdown: Array.isArray(data.dailyBreakdown) ? data.dailyBreakdown : [],
+  };
+}
+
+export async function getDailyReport(filters = {}, config = {}) {
+  const params = {};
+  if (filters.date) {
+    params.date = filters.date;
+  }
+
+  const res = await api.get('/reports/daily', {
+    ...config,
+    params,
+  });
+  return parseReportPayload(res.data);
+}
+
+export async function getMonthToDateReport(config = {}) {
+  const res = await api.get('/reports/month-to-date', config);
+  return parseReportPayload(res.data);
+}
+
+export async function getPreviousMonthReport(config = {}) {
+  const res = await api.get('/reports/previous-month', config);
+  return parseReportPayload(res.data);
+}
+
 export default api;
