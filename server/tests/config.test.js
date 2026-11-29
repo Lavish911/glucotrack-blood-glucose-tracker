@@ -13,6 +13,7 @@ describe('Environment Configuration Validation', () => {
   it('uses expected defaults when optional env vars are omitted', () => {
     delete process.env.PORT;
     delete process.env.CLIENT_URL;
+    delete process.env.APP_TIMEZONE;
     delete process.env.DATABASE_URL;
     delete process.env.JWT_EXPIRES_IN;
 
@@ -20,8 +21,26 @@ describe('Environment Configuration Validation', () => {
 
     expect(config.port).toBe(5000);
     expect(config.clientUrl).toBe('http://localhost:5173');
+    expect(config.appTimezone).toBe('Asia/Kolkata');
     expect(config.jwtExpiresIn).toBe('7d');
     expect(config.validateDatabaseUrl().valid).toBe(false);
+  });
+
+  it('validates APP_TIMEZONE IANA identifiers', () => {
+    process.env.APP_TIMEZONE = 'UTC';
+    expect(require('../src/config').appTimezone).toBe('UTC');
+
+    jest.resetModules();
+    process.env.APP_TIMEZONE = 'Invalid/Timezone';
+    expect(() => require('../src/config')).toThrow(
+      'Configuration error: APP_TIMEZONE must be a valid IANA timezone.'
+    );
+
+    jest.resetModules();
+    process.env.APP_TIMEZONE = '   ';
+    expect(() => require('../src/config')).toThrow(
+      'Configuration error: APP_TIMEZONE must be a valid IANA timezone.'
+    );
   });
 
   it('throws a clear error if PORT is invalid', () => {

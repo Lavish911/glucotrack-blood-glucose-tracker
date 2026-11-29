@@ -31,6 +31,24 @@ function parseClientUrl(rawUrl) {
   }
 }
 
+function parseTimezone(rawTz) {
+  if (rawTz === undefined || rawTz === '') {
+    return 'Asia/Kolkata';
+  }
+
+  const value = typeof rawTz === 'string' ? rawTz.trim() : '';
+  if (!value) {
+    throw new Error('Configuration error: APP_TIMEZONE must be a valid IANA timezone.');
+  }
+
+  try {
+    new Intl.DateTimeFormat('en-CA', { timeZone: value });
+    return value;
+  } catch {
+    throw new Error('Configuration error: APP_TIMEZONE must be a valid IANA timezone.');
+  }
+}
+
 function validateDatabaseUrl(rawUrl = process.env.DATABASE_URL) {
   const value = typeof rawUrl === 'string' ? rawUrl.trim() : '';
 
@@ -91,6 +109,7 @@ function validateJwtConfig() {
 const config = {
   port: parsePort(process.env.PORT),
   clientUrl: parseClientUrl(process.env.CLIENT_URL),
+  appTimezone: parseTimezone(process.env.APP_TIMEZONE),
   get databaseUrl() {
     return typeof process.env.DATABASE_URL === 'string' ? process.env.DATABASE_URL.trim() : '';
   },

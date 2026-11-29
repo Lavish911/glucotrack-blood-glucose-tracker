@@ -120,7 +120,8 @@ cp .env.example .env
 | Variable       | Description                          | Example                                                                    |
 | -------------- | ------------------------------------ | -------------------------------------------------------------------------- |
 | `DATABASE_URL` | PostgreSQL connection string         | `postgresql://sweety_user:your_db_password_here@127.0.0.1:5432/sweety_db?schema=public` |
-| `PORT`         | Backend server port                  | `5000`                                                                     |
+| `PORT`           | Backend server port                     | `5000`                             |
+| `APP_TIMEZONE`   | Canonical IANA timezone for calendar date validation (default `Asia/Kolkata`) | `Asia/Kolkata` |
 | `JWT_SECRET`     | Secret key for JWT signing/verification | *(generate a random string)*       |
 | `JWT_EXPIRES_IN` | JWT token lifetime (default `7d`)       | `7d`                               |
 | `CLIENT_URL`   | Frontend URL for CORS                | `http://localhost:5173`                                                    |
@@ -132,9 +133,10 @@ cd client
 cp .env.example .env
 ```
 
-| Variable       | Description          | Example                        |
-| -------------- | -------------------- | ------------------------------ |
-| `VITE_API_URL` | Backend API base URL | `http://localhost:5000/api`    |
+| Variable            | Description                                                                 | Example                     |
+| ------------------- | --------------------------------------------------------------------------- | --------------------------- |
+| `VITE_API_URL`      | Backend API base URL                                                        | `http://localhost:5000/api` |
+| `VITE_APP_TIMEZONE` | Canonical IANA timezone for frontend dates (**must match `APP_TIMEZONE`**)  | `Asia/Kolkata`              |
 
 ---
 
@@ -160,6 +162,15 @@ Authentication endpoints:
 - `POST /api/auth/register` — Register a new user and return JWT
 - `POST /api/auth/login` — Authenticate user and return JWT
 - `GET /api/auth/me` — Get current authenticated user profile (`Authorization: Bearer <token>`)
+
+Blood glucose readings endpoints (JWT protected):
+- `POST /api/readings` — Create a reading (`date`, `slot`, `glucoseLevel`)
+- `GET /api/readings` — List authenticated user's readings (optional `date=YYYY-MM-DD` or `month=YYYY-MM`)
+- `GET /api/readings/:id` — Retrieve one reading owned by the user
+- `PATCH /api/readings/:id` — Update `glucoseLevel`, `date`, and/or `slot`
+- `DELETE /api/readings/:id` — Delete a reading (`204 No Content`)
+
+> **Canonical Calendar Timezone (`APP_TIMEZONE` / `VITE_APP_TIMEZONE`, default `Asia/Kolkata`):** Reading dates are stored as timezone-less PostgreSQL `DATE` values (`YYYY-MM-DD`), while "today" for future-date validation is evaluated in `APP_TIMEZONE` (`Asia/Kolkata`). `VITE_APP_TIMEZONE` and `APP_TIMEZONE` **must match** so that frontend default reading dates and future-date restrictions (`Intl.DateTimeFormat('en-CA', { timeZone: VITE_APP_TIMEZONE })`) align with backend validation rather than `toISOString().slice(0, 10)` or arbitrary browser-local time.
 
 ### Frontend
 
