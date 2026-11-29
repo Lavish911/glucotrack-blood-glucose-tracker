@@ -1,5 +1,11 @@
 const { PrismaClient } = require('@prisma/client');
 
-const prisma = new PrismaClient();
+const globalForPrisma = globalThis;
+
+const prisma = globalForPrisma.__sweetyPrisma || new PrismaClient();
+
+if (process.env.NODE_ENV !== 'production') {
+  globalForPrisma.__sweetyPrisma = prisma;
+}
 
 module.exports = prisma;

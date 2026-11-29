@@ -13,7 +13,7 @@ Sweety helps diabetes patients log and monitor their blood glucose readings thro
 - User registration and login (JWT authentication)
 - Secure, user-specific glucose readings
 - Add, edit and delete readings
-- Four reading slots per day (Fasting, Pre-Lunch, Post-Lunch, Bedtime)
+- Four reading slots per day (`MORNING`, `AFTER_BREAKFAST`, `AFTER_LUNCH`, `AFTER_DINNER`)
 - Daily, month-to-date and previous-month reports
 
 ---
@@ -63,9 +63,11 @@ Sweety/
 
 ---
 
-## 🐘 Docker PostgreSQL Setup
+## 🐘 PostgreSQL Setup (Docker or Local)
 
-### 1. Supply the database password and start PostgreSQL
+### Option A: Docker PostgreSQL 16 (Recommended)
+
+#### 1. Supply the database password and start PostgreSQL
 
 Supply `POSTGRES_PASSWORD` via an environment variable (or a root `.env` file, which is gitignored):
 
@@ -80,7 +82,9 @@ $env:POSTGRES_PASSWORD="your_dev_password_here"
 docker compose up -d
 ```
 
-### 2. Verify the database is healthy
+> **Note:** If a local PostgreSQL service is already running on port `5432`, stop it before starting the Docker container to avoid a port conflict. On Windows, use `127.0.0.1` instead of `localhost` in `DATABASE_URL` to avoid IPv6 (`::1`) Docker Desktop port-forwarding stalls.
+
+#### 2. Verify the database is healthy
 
 ```bash
 docker compose ps
@@ -88,13 +92,17 @@ docker compose ps
 
 You should see `sweety_postgres` with status **healthy**.
 
-### 3. Stop the database
+#### 3. Stop the database
 
 ```bash
 docker compose down
 ```
 
 > To destroy the data volume as well: `docker compose down -v`
+
+### Option B: Local PostgreSQL (Temporary Fallback)
+
+If Docker Desktop is not installed, you can point `DATABASE_URL` in `server/.env` to a local PostgreSQL instance (e.g., local PostgreSQL 18 on `localhost:5432`) after creating the `sweety_db` database. See `server/.env.example` for the connection string format.
 
 ---
 
@@ -111,7 +119,7 @@ cp .env.example .env
 
 | Variable       | Description                          | Example                                                                    |
 | -------------- | ------------------------------------ | -------------------------------------------------------------------------- |
-| `DATABASE_URL` | PostgreSQL connection string         | `postgresql://sweety_user:your_db_password_here@localhost:5432/sweety_db?schema=public` |
+| `DATABASE_URL` | PostgreSQL connection string         | `postgresql://sweety_user:your_db_password_here@127.0.0.1:5432/sweety_db?schema=public` |
 | `PORT`         | Backend server port                  | `5000`                                                                     |
 | `JWT_SECRET`   | Secret key for JWT tokens            | *(generate a random string)*                                               |
 | `CLIENT_URL`   | Frontend URL for CORS                | `http://localhost:5173`                                                    |
@@ -143,6 +151,10 @@ npm run dev
 
 The API server will start at **http://localhost:5000**.
 
+Health endpoints:
+- `GET /api/health` — API process liveness check
+- `GET /api/health/ready` — Database configuration and live PostgreSQL readiness check
+
 ### Frontend
 
 ```bash
@@ -160,14 +172,63 @@ The dev server will start at **http://localhost:5173**.
 
 ### Backend
 
-| Command                | Description                   |
-| ---------------------- | ----------------------------- |
-| `npm run dev`          | Start server with auto-reload |
-| `npm start`            | Start server (production)     |
-| `npm run prisma:generate` | Generate Prisma client     |
-| `npm run prisma:migrate`  | Run database migrations    |
-| `npm run prisma:studio`   | Open Prisma Studio         |
-| `npm test`             | Run tests                     |
+| Command                   | Description                                  |
+| ------------------------- | -------------------------------------------- |
+| `npm run dev`             | Start server with auto-reload                |
+| `npm start`               | Start server (production)                    |
+| `npm run prisma:generate` | Generate Prisma client                       |
+| `npm run prisma:migrate`  | Run `prisma migrate dev` (create/apply migrations) |
+| `npm run prisma:studio`   | Open Prisma Studio                           |
+| `npm run db:check`        | Verify PostgreSQL connectivity               |
+| `npm test`                | Run Jest test suite                          |
+
+---
+
+## 🗄 Database Schema & Migrations
+
+Sweety uses PostgreSQL managed through **Prisma ORM** (`server/prisma/schema.prisma`).
+
+### Models & Enum
+
+- **`ReadingSlot`** (`reading_slot` enum): `MORNING`, `AFTER_BREAKFAST`, `AFTER_LUNCH`, `AFTER_DINNER`
+- **`User`** (`users` table):
+  - `id` (`UUID`, primary key)
+  - `name` (`String`)
+  - `email` (`String`, unique — normalized to lowercase in application logic)
+  - `password` (`String` — bcrypt hash)
+  - `createdAt`, `updatedAt`
+- **`Reading`** (`readings` table):
+  - `id` (`UUID`, primary key)
+  - `userId` (`UUID`, foreign key → `users.id` with `ON DELETE CASCADE`)
+  - `date` (`DATE` via `@db.Date` to store calendar dates without timezone shifts)
+  - `slot` (`ReadingSlot`)
+  - `glucoseLevel` (`Int`, measured in mg/dL)
+  - `createdAt`, `updatedAt`
+
+### Relationships & Constraints
+
+- **One-to-Many**: One `User` has many `Reading` records (`onDelete: Cascade`).
+- **Unique Slot per Day**: `@@unique([userId, date, slot])` prevents duplicate readings for the same user, calendar date, and slot.
+- **Query Index**: `@@index([userId, date])` accelerates daily and monthly date-range lookups.
+
+### Migration Commands
+
+```bash
+cd server
+
+# Validate schema and generate Prisma Client
+npx prisma validate
+npx prisma generate
+
+# Apply migrations in development (creates new migration files when schema changes)
+npx prisma migrate dev --name <migration_name>
+
+# Apply existing migrations cleanly (e.g., staging/production or fresh DB)
+npx prisma migrate deploy
+
+# Inspect migration status
+npx prisma migrate status
+```
 
 ### Frontend
 

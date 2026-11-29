@@ -1,5 +1,4 @@
 // Prisma schema for Sweety Blood Glucose Tracker
-// Models will be added in subsequent tasks.
 
 generator client {
   provider = "prisma-client-js"
@@ -10,3 +9,39 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum ReadingSlot {
+  MORNING
+  AFTER_BREAKFAST
+  AFTER_LUNCH
+  AFTER_DINNER
+
+  @@map("reading_slot")
+}
+
+model User {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String
+  email     String    @unique
+  password  String
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  readings  Reading[]
+
+  @@map("users")
+}
+
+model Reading {
+  id           String      @id @default(uuid()) @db.Uuid
+  userId       String      @map("user_id") @db.Uuid
+  date         DateTime    @db.Date
+  slot         ReadingSlot
+  glucoseLevel Int         @map("glucose_level")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date, slot])
+  @@index([userId, date])
+  @@map("readings")
+}

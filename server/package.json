@@ -9,7 +9,8 @@
     "prisma:generate": "npx prisma generate",
     "prisma:migrate": "npx prisma migrate dev",
     "prisma:studio": "npx prisma studio",
-    "test": "jest --passWithNoTests"
+    "db:check": "node src/utils/checkDb.js",
+    "test": "jest"
   },
   "keywords": [],
   "author": "",

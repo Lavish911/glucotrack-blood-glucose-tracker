@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const config = require('./config');
+const { verifyDatabaseConnection, disconnectDatabase } = require('./config/database');
 const healthRouter = require('./routes/health');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -21,13 +22,58 @@ app.use('/api/health', healthRouter);
 // --------------- Error Handling ----------
 app.use(errorHandler);
 
-// --------------- Start Server ------------
-if (require.main === module) {
-  app.listen(config.port, () => {
+// --------------- Start & Graceful Shutdown ------------
+async function startServer() {
+  const server = app.listen(config.port, async () => {
     console.log(`[Sweety] Server running on http://localhost:${config.port}`);
     console.log(`[Sweety] Environment: ${config.nodeEnv}`);
+
+    const dbStatus = await verifyDatabaseConnection();
+    if (dbStatus.ready) {
+      console.log('[Sweety] Database connection verified (PostgreSQL ready)');
+    } else {
+      console.warn(`[Sweety] Warning: Database not ready - ${dbStatus.error}`);
+    }
   });
+
+  let isShuttingDown = false;
+
+  const shutdown = (signal) => {
+    if (isShuttingDown) {
+      return;
+    }
+    isShuttingDown = true;
+
+    console.log(`[Sweety] Received ${signal}. Shutting down gracefully...`);
+
+    const forceTimer = setTimeout(() => {
+      console.error('[Sweety] Forced shutdown after timeout');
+      process.exit(1);
+    }, 10000);
+    forceTimer.unref();
+
+    server.close(async (serverErr) => {
+      try {
+        await disconnectDatabase();
+        console.log('[Sweety] Prisma disconnected.');
+        clearTimeout(forceTimer);
+        process.exit(serverErr ? 1 : 0);
+      } catch (dbErr) {
+        console.error('[Sweety] Error disconnecting Prisma:', dbErr.message);
+        clearTimeout(forceTimer);
+        process.exit(1);
+      }
+    });
+  };
+
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+
+  return server;
+}
+
+if (require.main === module) {
+  startServer();
 }
 
 module.exports = app; // exported for testing
-
