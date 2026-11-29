@@ -1,25 +1,30 @@
 /**
  * Centralized error-handling middleware.
- * Must be registered after all routes.
+ * Never exposes stack traces, database details, password hashes, or secrets.
  */
 const errorHandler = (err, req, res, _next) => {
-  const statusCode = err.statusCode || 500;
-  const message = err.message || 'Internal Server Error';
+  let statusCode = err.statusCode || 500;
+  let message = 'Internal Server Error';
 
-  console.error(`[ERROR] ${req.method} ${req.originalUrl} — ${statusCode}: ${message}`);
-
-  if (process.env.NODE_ENV === 'development') {
-    console.error(err.stack);
+  if (err instanceof SyntaxError && err.type === 'entity.parse.failed') {
+    statusCode = 400;
+    message = 'Invalid JSON request body.';
+  } else if (err && err.code === 'P2002') {
+    statusCode = 409;
+    message = 'A record with that unique value already exists.';
+  } else if (err && err.isOperational && statusCode < 500) {
+    message = err.message;
+  } else {
+    const safeDetail = err?.isConfigError ? err.message : 'Unexpected server error';
+    console.error(`[ERROR] ${req.method} ${req.originalUrl} - ${statusCode}: ${safeDetail}`);
   }
 
   res.status(statusCode).json({
     success: false,
     error: {
       message,
-      ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
     },
   });
 };
 
 module.exports = errorHandler;
-

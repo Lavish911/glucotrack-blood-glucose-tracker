@@ -14,11 +14,13 @@ describe('Environment Configuration Validation', () => {
     delete process.env.PORT;
     delete process.env.CLIENT_URL;
     delete process.env.DATABASE_URL;
+    delete process.env.JWT_EXPIRES_IN;
 
     const config = require('../src/config');
 
     expect(config.port).toBe(5000);
     expect(config.clientUrl).toBe('http://localhost:5173');
+    expect(config.jwtExpiresIn).toBe('7d');
     expect(config.validateDatabaseUrl().valid).toBe(false);
   });
 
@@ -41,10 +43,36 @@ describe('Environment Configuration Validation', () => {
   it('accepts valid postgresql:// and postgres:// URLs', () => {
     const config = require('../src/config');
 
-    process.env.DATABASE_URL = 'postgresql://sweety_user:pass@localhost:5432/sweety_db?schema=public';
+    process.env.DATABASE_URL = 'postgresql://sweety_user:pass@127.0.0.1:5432/sweety_db?schema=public';
     expect(config.validateDatabaseUrl()).toEqual({ valid: true });
 
-    process.env.DATABASE_URL = 'postgres://postgres:pass@localhost:5432/sweety_db';
+    process.env.DATABASE_URL = 'postgres://postgres:pass@127.0.0.1:5432/sweety_db';
     expect(config.validateDatabaseUrl()).toEqual({ valid: true });
+  });
+
+  it('validates JWT_SECRET and JWT_EXPIRES_IN configuration', () => {
+    const config = require('../src/config');
+
+    delete process.env.JWT_SECRET;
+    expect(() => config.validateJwtConfig()).toThrow(
+      'Configuration error: JWT_SECRET is not configured.'
+    );
+
+    process.env.JWT_SECRET = 'test-secret-key';
+    process.env.JWT_EXPIRES_IN = 'invalid-duration';
+    expect(() => config.validateJwtConfig()).toThrow(
+      'Configuration error: JWT_EXPIRES_IN must be a valid duration'
+    );
+
+    process.env.JWT_EXPIRES_IN = '24h';
+    expect(config.validateJwtConfig()).toEqual({
+      secret: 'test-secret-key',
+      expiresIn: '24h',
+    });
+
+    process.env.JWT_SECRET = 'your_jwt_secret_here';
+    expect(() => config.validateJwtConfig()).toThrow(
+      'Configuration error: JWT_SECRET must not use the example placeholder.'
+    );
   });
 });

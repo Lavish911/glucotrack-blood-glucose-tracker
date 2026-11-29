@@ -121,7 +121,8 @@ cp .env.example .env
 | -------------- | ------------------------------------ | -------------------------------------------------------------------------- |
 | `DATABASE_URL` | PostgreSQL connection string         | `postgresql://sweety_user:your_db_password_here@127.0.0.1:5432/sweety_db?schema=public` |
 | `PORT`         | Backend server port                  | `5000`                                                                     |
-| `JWT_SECRET`   | Secret key for JWT tokens            | *(generate a random string)*                                               |
+| `JWT_SECRET`     | Secret key for JWT signing/verification | *(generate a random string)*       |
+| `JWT_EXPIRES_IN` | JWT token lifetime (default `7d`)       | `7d`                               |
 | `CLIENT_URL`   | Frontend URL for CORS                | `http://localhost:5173`                                                    |
 
 ### Frontend (`client/.env`)
@@ -154,6 +155,11 @@ The API server will start at **http://localhost:5000**.
 Health endpoints:
 - `GET /api/health` — API process liveness check
 - `GET /api/health/ready` — Database configuration and live PostgreSQL readiness check
+
+Authentication endpoints:
+- `POST /api/auth/register` — Register a new user and return JWT
+- `POST /api/auth/login` — Authenticate user and return JWT
+- `GET /api/auth/me` — Get current authenticated user profile (`Authorization: Bearer <token>`)
 
 ### Frontend
 

@@ -3,6 +3,7 @@ const cors = require('cors');
 const config = require('./config');
 const { verifyDatabaseConnection, disconnectDatabase } = require('./config/database');
 const healthRouter = require('./routes/health');
+const authRouter = require('./routes/auth');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -18,15 +19,19 @@ app.use(
 
 // --------------- Routes ------------------
 app.use('/api/health', healthRouter);
+app.use('/api/auth', authRouter);
 
 // --------------- Error Handling ----------
 app.use(errorHandler);
 
 // --------------- Start & Graceful Shutdown ------------
 async function startServer() {
+  config.validateJwtConfig();
+
   const server = app.listen(config.port, async () => {
     console.log(`[Sweety] Server running on http://localhost:${config.port}`);
     console.log(`[Sweety] Environment: ${config.nodeEnv}`);
+    console.log('[Sweety] JWT configuration verified');
 
     const dbStatus = await verifyDatabaseConnection();
     if (dbStatus.ready) {
@@ -73,7 +78,12 @@ async function startServer() {
 }
 
 if (require.main === module) {
-  startServer();
+  startServer().catch((err) => {
+    console.error(`[Sweety] Startup failed: ${err.message}`);
+    process.exit(1);
+  });
 }
+
+app.startServer = startServer;
 
 module.exports = app; // exported for testing

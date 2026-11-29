@@ -60,14 +60,51 @@ function validateDatabaseUrl(rawUrl = process.env.DATABASE_URL) {
   return { valid: true };
 }
 
+function validateJwtConfig() {
+  const secret = typeof process.env.JWT_SECRET === 'string' ? process.env.JWT_SECRET.trim() : '';
+  const expiresIn =
+    typeof process.env.JWT_EXPIRES_IN === 'string' && process.env.JWT_EXPIRES_IN.trim()
+      ? process.env.JWT_EXPIRES_IN.trim()
+      : '7d';
+
+  if (!secret) {
+    const err = new Error('Configuration error: JWT_SECRET is not configured.');
+    err.isConfigError = true;
+    throw err;
+  }
+
+  if (secret === 'your_jwt_secret_here') {
+    const err = new Error('Configuration error: JWT_SECRET must not use the example placeholder.');
+    err.isConfigError = true;
+    throw err;
+  }
+
+  if (!/^(\d+\s*(ms|s|m|h|d|w|y)|\d+)$/i.test(expiresIn)) {
+    const err = new Error('Configuration error: JWT_EXPIRES_IN must be a valid duration (e.g. 7d, 24h, 3600).');
+    err.isConfigError = true;
+    throw err;
+  }
+
+  return { secret, expiresIn };
+}
+
 const config = {
   port: parsePort(process.env.PORT),
   clientUrl: parseClientUrl(process.env.CLIENT_URL),
   get databaseUrl() {
     return typeof process.env.DATABASE_URL === 'string' ? process.env.DATABASE_URL.trim() : '';
   },
+  get jwtSecret() {
+    return typeof process.env.JWT_SECRET === 'string' ? process.env.JWT_SECRET.trim() : '';
+  },
+  get jwtExpiresIn() {
+    return typeof process.env.JWT_EXPIRES_IN === 'string' && process.env.JWT_EXPIRES_IN.trim()
+      ? process.env.JWT_EXPIRES_IN.trim()
+      : '7d';
+  },
   nodeEnv: process.env.NODE_ENV || 'development',
   validateDatabaseUrl,
+  validateJwtConfig,
 };
 
 module.exports = config;
