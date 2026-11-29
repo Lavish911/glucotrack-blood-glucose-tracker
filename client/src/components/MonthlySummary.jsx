@@ -14,13 +14,13 @@ function PeriodSummaryCard({ title, report }) {
 
   return (
     <div className="rounded-2xl border border-border-subtle bg-warm-white p-5 sm:p-6">
-      <div className="flex flex-col gap-1 border-b border-border-subtle pb-4">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="font-heading text-base font-semibold text-ink">
+      <div className="flex flex-col gap-1.5 border-b border-border-subtle pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+          <h3 className="font-heading shrink-0 text-base font-semibold text-ink">
             {title}
           </h3>
           {period?.label && (
-            <span className="rounded-full bg-soft-neutral px-2.5 py-0.5 text-xs font-medium text-ink-muted">
+            <span className="w-fit rounded-full bg-soft-neutral px-2.5 py-0.5 text-xs font-medium text-ink-muted">
               {period.label}
             </span>
           )}

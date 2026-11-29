@@ -9,8 +9,12 @@
     "prisma:generate": "npx prisma generate",
     "prisma:migrate": "npx prisma migrate dev",
     "prisma:studio": "npx prisma studio",
+    "seed": "npx prisma db seed",
     "db:check": "node src/utils/checkDb.js",
     "test": "jest"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
   },
   "keywords": [],
   "author": "",

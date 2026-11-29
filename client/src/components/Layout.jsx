@@ -3,9 +3,8 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 const NAV_ITEMS = [
-  { label: 'Dashboard', to: '/dashboard', available: true },
-  { label: 'Readings', to: '/readings', available: true },
-  { label: 'Reports', to: '/reports', available: false },
+  { label: 'Dashboard', to: '/dashboard' },
+  { label: 'Readings', to: '/readings' },
 ];
 
 /**
@@ -45,32 +44,21 @@ export default function Layout() {
             </Link>
 
             <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1.5">
-              {NAV_ITEMS.map((item) =>
-                item.available ? (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    className={({ isActive }) =>
-                      `font-heading rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
-                        isActive
-                          ? 'bg-sand/65 font-semibold text-forest'
-                          : 'text-ink-muted hover:bg-soft-neutral hover:text-ink'
-                      }`
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                ) : (
-                  <span
-                    key={item.to}
-                    aria-disabled="true"
-                    title={`${item.label} coming soon`}
-                    className="font-heading inline-flex cursor-default items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium text-ink-muted/65"
-                  >
-                    {item.label}
-                  </span>
-                ),
-              )}
+              {NAV_ITEMS.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) =>
+                    `font-heading rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-sand/65 font-semibold text-forest'
+                        : 'text-ink-muted hover:bg-soft-neutral hover:text-ink'
+                    }`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              ))}
             </nav>
           </div>
 
@@ -138,33 +126,22 @@ export default function Layout() {
             className="border-t border-border-subtle bg-soft-neutral/60 px-4 py-3 md:hidden"
           >
             <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-              {NAV_ITEMS.map((item) =>
-                item.available ? (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={({ isActive }) =>
-                      `font-heading rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                        isActive
-                          ? 'bg-sand/75 font-semibold text-forest'
-                          : 'text-ink-muted hover:bg-warm-white hover:text-ink'
-                      }`
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                ) : (
-                  <span
-                    key={item.to}
-                    aria-disabled="true"
-                    className="font-heading flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-ink-muted/70"
-                  >
-                    <span>{item.label}</span>
-                    <span className="text-xs text-ink-muted/60">Soon</span>
-                  </span>
-                ),
-              )}
+              {NAV_ITEMS.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={({ isActive }) =>
+                    `font-heading rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-sand/75 font-semibold text-forest'
+                        : 'text-ink-muted hover:bg-warm-white hover:text-ink'
+                    }`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              ))}
 
               <button
                 type="button"
