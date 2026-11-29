@@ -271,11 +271,13 @@ async function deleteReading(userId, readingId) {
 
 module.exports = {
   VALID_SLOTS,
+  READING_SELECT,
   createReading,
   listReadings,
   getReadingById,
   updateReading,
   deleteReading,
+  formatReading,
   getTodayDateString,
   parseCalendarDate,
   parseMonthRange,

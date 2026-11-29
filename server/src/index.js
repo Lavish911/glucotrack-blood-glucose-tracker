@@ -5,6 +5,7 @@ const { verifyDatabaseConnection, disconnectDatabase } = require('./config/datab
 const healthRouter = require('./routes/health');
 const authRouter = require('./routes/auth');
 const readingsRouter = require('./routes/readings');
+const reportsRouter = require('./routes/reports');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -22,6 +23,7 @@ app.use(
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/readings', readingsRouter);
+app.use('/api/reports', reportsRouter);
 
 // --------------- Error Handling ----------
 app.use(errorHandler);

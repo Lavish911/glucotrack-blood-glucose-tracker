@@ -170,6 +170,11 @@ Blood glucose readings endpoints (JWT protected):
 - `PATCH /api/readings/:id` — Update `glucoseLevel`, `date`, and/or `slot`
 - `DELETE /api/readings/:id` — Delete a reading (`204 No Content`)
 
+Blood glucose report endpoints (JWT protected):
+- `GET /api/reports/daily` — Daily report (optional `date=YYYY-MM-DD`, defaults to today in `APP_TIMEZONE`)
+- `GET /api/reports/month-to-date` — Current calendar month through today in `APP_TIMEZONE`
+- `GET /api/reports/previous-month` — Complete previous calendar month in `APP_TIMEZONE`
+
 > **Canonical Calendar Timezone (`APP_TIMEZONE` / `VITE_APP_TIMEZONE`, default `Asia/Kolkata`):** Reading dates are stored as timezone-less PostgreSQL `DATE` values (`YYYY-MM-DD`), while "today" for future-date validation is evaluated in `APP_TIMEZONE` (`Asia/Kolkata`). `VITE_APP_TIMEZONE` and `APP_TIMEZONE` **must match** so that frontend default reading dates and future-date restrictions (`Intl.DateTimeFormat('en-CA', { timeZone: VITE_APP_TIMEZONE })`) align with backend validation rather than `toISOString().slice(0, 10)` or arbitrary browser-local time.
 
 ### Frontend
