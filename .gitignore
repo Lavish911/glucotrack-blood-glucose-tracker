@@ -13,6 +13,9 @@ build/
 # Coverage
 coverage/
 
+# Vercel
+.vercel/
+
 # Logs
 logs/
 *.log
