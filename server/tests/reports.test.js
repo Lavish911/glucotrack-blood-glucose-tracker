@@ -495,4 +495,226 @@ describe('Blood Glucose Reports API (/api/reports)', () => {
       });
     });
   });
+
+  describe('Selected historical date reporting (?date=YYYY-MM-DD)', () => {
+    it('evaluates daily, month-to-date, and previous-month strictly relative to a historical selected date', async () => {
+      await withMockedClock('2026-11-30T10:00:00.000Z', async () => {
+        const tokenA = signFor(USER_A_ID);
+
+        // Out-of-range months and later October dates after 2026-10-15
+        seedReading({ userId: USER_A_ID, date: '2026-08-31', slot: 'MORNING', glucoseLevel: 400 });
+        seedReading({ userId: USER_A_ID, date: '2026-09-01', slot: 'MORNING', glucoseLevel: 90 });
+        seedReading({ userId: USER_A_ID, date: '2026-09-30', slot: 'AFTER_DINNER', glucoseLevel: 150 });
+        seedReading({ userId: USER_A_ID, date: '2026-10-01', slot: 'MORNING', glucoseLevel: 100 });
+        seedReading({ userId: USER_A_ID, date: '2026-10-15', slot: 'MORNING', glucoseLevel: 110 });
+        seedReading({ userId: USER_A_ID, date: '2026-10-15', slot: 'AFTER_LUNCH', glucoseLevel: 130 });
+        seedReading({ userId: USER_A_ID, date: '2026-10-16', slot: 'MORNING', glucoseLevel: 500 });
+        seedReading({ userId: USER_A_ID, date: '2026-10-31', slot: 'MORNING', glucoseLevel: 520 });
+        seedReading({ userId: USER_A_ID, date: '2026-11-30', slot: 'MORNING', glucoseLevel: 540 });
+
+        const selected = '2026-10-15';
+
+        const dailyRes = await request(app)
+          .get(`/api/reports/daily?date=${selected}`)
+          .set('Authorization', `Bearer ${tokenA}`);
+        expect(dailyRes.status).toBe(200);
+        expect(dailyRes.body.period).toEqual({
+          startDate: '2026-10-15',
+          endDate: '2026-10-15',
+          label: 'Daily (2026-10-15)',
+        });
+        expect(dailyRes.body.summary).toEqual({
+          readingCount: 2,
+          daysWithReadings: 1,
+          averageGlucose: 120,
+          minimumGlucose: 110,
+          maximumGlucose: 130,
+        });
+
+        const mtdRes = await request(app)
+          .get(`/api/reports/month-to-date?date=${selected}`)
+          .set('Authorization', `Bearer ${tokenA}`);
+        expect(mtdRes.status).toBe(200);
+        expect(mtdRes.body.period).toEqual({
+          startDate: '2026-10-01',
+          endDate: '2026-10-15',
+          label: 'October 2026 (Month-to-Date)',
+        });
+        expect(mtdRes.body.summary).toEqual({
+          readingCount: 3,
+          daysWithReadings: 2,
+          averageGlucose: 113.3,
+          minimumGlucose: 100,
+          maximumGlucose: 130,
+        });
+        expect(mtdRes.body.readings.map((r) => r.date)).toEqual([
+          '2026-10-15',
+          '2026-10-15',
+          '2026-10-01',
+        ]);
+
+        const prevRes = await request(app)
+          .get(`/api/reports/previous-month?date=${selected}`)
+          .set('Authorization', `Bearer ${tokenA}`);
+        expect(prevRes.status).toBe(200);
+        expect(prevRes.body.period).toEqual({
+          startDate: '2026-09-01',
+          endDate: '2026-09-30',
+          label: 'September 2026',
+        });
+        expect(prevRes.body.summary).toEqual({
+          readingCount: 2,
+          daysWithReadings: 2,
+          averageGlucose: 120,
+          minimumGlucose: 90,
+          maximumGlucose: 150,
+        });
+        expect(prevRes.body.readings.map((r) => r.date)).toEqual(['2026-09-30', '2026-09-01']);
+      });
+    });
+
+    it('handles January year rollover relative to a selected date', async () => {
+      await withMockedClock('2026-11-30T10:00:00.000Z', async () => {
+        const tokenA = signFor(USER_A_ID);
+
+        seedReading({ userId: USER_A_ID, date: '2025-11-30', slot: 'MORNING', glucoseLevel: 85 });
+        seedReading({ userId: USER_A_ID, date: '2025-12-01', slot: 'MORNING', glucoseLevel: 102 });
+        seedReading({ userId: USER_A_ID, date: '2025-12-31', slot: 'AFTER_DINNER', glucoseLevel: 148 });
+        seedReading({ userId: USER_A_ID, date: '2026-01-01', slot: 'MORNING', glucoseLevel: 96 });
+        seedReading({ userId: USER_A_ID, date: '2026-01-10', slot: 'AFTER_LUNCH', glucoseLevel: 134 });
+        seedReading({ userId: USER_A_ID, date: '2026-01-11', slot: 'MORNING', glucoseLevel: 499 });
+
+        const mtdRes = await request(app)
+          .get('/api/reports/month-to-date?date=2026-01-10')
+          .set('Authorization', `Bearer ${tokenA}`);
+        expect(mtdRes.status).toBe(200);
+        expect(mtdRes.body.period).toEqual({
+          startDate: '2026-01-01',
+          endDate: '2026-01-10',
+          label: 'January 2026 (Month-to-Date)',
+        });
+        expect(mtdRes.body.summary).toEqual({
+          readingCount: 2,
+          daysWithReadings: 2,
+          averageGlucose: 115,
+          minimumGlucose: 96,
+          maximumGlucose: 134,
+        });
+
+        const prevRes = await request(app)
+          .get('/api/reports/previous-month?date=2026-01-10')
+          .set('Authorization', `Bearer ${tokenA}`);
+        expect(prevRes.status).toBe(200);
+        expect(prevRes.body.period).toEqual({
+          startDate: '2025-12-01',
+          endDate: '2025-12-31',
+          label: 'December 2025',
+        });
+        expect(prevRes.body.summary).toEqual({
+          readingCount: 2,
+          daysWithReadings: 2,
+          averageGlucose: 125,
+          minimumGlucose: 102,
+          maximumGlucose: 148,
+        });
+      });
+    });
+
+    it('handles leap-year and non-leap-year February bounds for selected historical dates', async () => {
+      await withMockedClock('2026-11-30T10:00:00.000Z', async () => {
+        const tokenA = signFor(USER_A_ID);
+
+        seedReading({ userId: USER_A_ID, date: '2024-02-01', slot: 'MORNING', glucoseLevel: 100 });
+        seedReading({ userId: USER_A_ID, date: '2024-02-29', slot: 'AFTER_DINNER', glucoseLevel: 140 });
+        seedReading({ userId: USER_A_ID, date: '2025-02-01', slot: 'MORNING', glucoseLevel: 104 });
+        seedReading({ userId: USER_A_ID, date: '2025-02-28', slot: 'AFTER_DINNER', glucoseLevel: 136 });
+
+        const leapMtdRes = await request(app)
+          .get('/api/reports/month-to-date?date=2024-02-29')
+          .set('Authorization', `Bearer ${tokenA}`);
+        expect(leapMtdRes.status).toBe(200);
+        expect(leapMtdRes.body.period).toEqual({
+          startDate: '2024-02-01',
+          endDate: '2024-02-29',
+          label: 'February 2024 (Month-to-Date)',
+        });
+        expect(leapMtdRes.body.summary.readingCount).toBe(2);
+
+        const leapPrevRes = await request(app)
+          .get('/api/reports/previous-month?date=2024-03-10')
+          .set('Authorization', `Bearer ${tokenA}`);
+        expect(leapPrevRes.status).toBe(200);
+        expect(leapPrevRes.body.period).toEqual({
+          startDate: '2024-02-01',
+          endDate: '2024-02-29',
+          label: 'February 2024',
+        });
+        expect(leapPrevRes.body.summary.readingCount).toBe(2);
+
+        const nonLeapPrevRes = await request(app)
+          .get('/api/reports/previous-month?date=2025-03-10')
+          .set('Authorization', `Bearer ${tokenA}`);
+        expect(nonLeapPrevRes.status).toBe(200);
+        expect(nonLeapPrevRes.body.period).toEqual({
+          startDate: '2025-02-01',
+          endDate: '2025-02-28',
+          label: 'February 2025',
+        });
+        expect(nonLeapPrevRes.body.summary.readingCount).toBe(2);
+      });
+    });
+
+    it('returns empty states for a historical selected date with no readings in scope', async () => {
+      await withMockedClock('2026-11-30T10:00:00.000Z', async () => {
+        const tokenA = signFor(USER_A_ID);
+        seedReading({ userId: USER_A_ID, date: '2026-11-30', slot: 'MORNING', glucoseLevel: 100 });
+
+        for (const path of [
+          '/api/reports/daily?date=2026-06-15',
+          '/api/reports/month-to-date?date=2026-06-15',
+          '/api/reports/previous-month?date=2026-06-15',
+        ]) {
+          const res = await request(app)
+            .get(path)
+            .set('Authorization', `Bearer ${tokenA}`);
+
+          expect(res.status).toBe(200);
+          expect(res.body.summary).toEqual({
+            readingCount: 0,
+            daysWithReadings: 0,
+            averageGlucose: null,
+            minimumGlucose: null,
+            maximumGlucose: null,
+          });
+          expect(res.body.readings).toEqual([]);
+          expect(res.body.dailyBreakdown).toEqual([]);
+        }
+      });
+    });
+
+    it('rejects malformed, impossible, and future dates with 400 across month-to-date and previous-month', async () => {
+      await withMockedClock('2026-11-29T10:00:00.000Z', async () => {
+        const tokenA = signFor(USER_A_ID);
+        const badDates = [
+          '2026-02-30',
+          '2025-02-29',
+          '2026/11/29',
+          '',
+          '2026-11-30',
+          '2099-01-01',
+        ];
+
+        for (const endpoint of ['/api/reports/month-to-date', '/api/reports/previous-month']) {
+          for (const date of badDates) {
+            const res = await request(app)
+              .get(`${endpoint}?date=${encodeURIComponent(date)}`)
+              .set('Authorization', `Bearer ${tokenA}`);
+
+            expect(res.status).toBe(400);
+            expect(res.body.success).toBe(false);
+          }
+        }
+      });
+    });
+  });
 });

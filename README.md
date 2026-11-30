@@ -13,7 +13,7 @@ Sweety helps patients log and review daily blood glucose readings (`mg/dL`) acro
 - **User authentication:** Registration, sign-in, session restoration (`GET /api/auth/me`), bcrypt password hashing, and HS256 JWT authentication.
 - **Secure blood glucose readings CRUD:** Create, list (with `date` or `month` filters), inspect, edit, and delete readings scoped strictly to the authenticated user (`40–600 mg/dL` integers).
 - **Four daily reading slots:** `MORNING`, `AFTER_BREAKFAST`, `AFTER_LUNCH`, and `AFTER_DINNER` (displayed in the UI as **Morning**, **After Breakfast**, **After Lunch**, and **After Dinner**), enforced uniquely per `(userId, date, slot)`.
-- **Dashboard & monthly summaries:** Today's overview, 4-slot daily progress tracker, chronological today's readings, month-to-date summary, and previous calendar month summary displayed on `/dashboard`, plus full filterable history on `/readings`.
+- **Dashboard & monthly summaries:** Daily overview, 4-slot daily progress tracker, chronological selected-day readings, month-to-date summary, and previous calendar month summary displayed on `/dashboard` for a selectable non-future report date (defaulting to today in `APP_TIMEZONE`), plus full filterable history on `/readings`.
 - **Canonical calendar timezone:** `APP_TIMEZONE` / `VITE_APP_TIMEZONE` (default `Asia/Kolkata`) for consistent calendar-date validation and summaries without UTC date-shift issues.
 
 ---
@@ -187,7 +187,7 @@ npm run preview
 | ------------ | --------- | ------- |
 | `/login`     | Public    | Sign in with email and password (redirects to `/dashboard` if signed in) |
 | `/register`  | Public    | Create an account (redirects to `/dashboard` if signed in) |
-| `/dashboard` | Protected | Displays today's overview, 4-slot daily progress, today's readings, month-to-date summary, and previous-month summary, plus create/edit/delete controls |
+| `/dashboard` | Protected | Displays daily overview, 4-slot daily progress, selected-day readings, month-to-date summary, and previous-month summary for the selected report date (default today), plus create/edit/delete controls (new readings always default to today's date) |
 | `/readings`  | Protected | Displays full reading history with `date` (`YYYY-MM-DD`) and `month` (`YYYY-MM`) filters, plus create/edit/delete controls |
 
 > **Note on reports:** Daily, month-to-date, and previous-month summaries are displayed directly on `/dashboard`. There is no separate `/reports` page.
@@ -249,9 +249,9 @@ Running `npm run seed` from `server/` creates/refreshes a seeded demonstration u
   - `PATCH /api/readings/:id` — Update `glucoseLevel`, `date`, and/or `slot`
   - `DELETE /api/readings/:id` — Delete reading (`204 No Content`)
 - **Reports (JWT protected):**
-  - `GET /api/reports/daily` — Daily report (optional `date=YYYY-MM-DD`, defaults to today in `APP_TIMEZONE`)
-  - `GET /api/reports/month-to-date` — Current calendar month through today in `APP_TIMEZONE`
-  - `GET /api/reports/previous-month` — Complete previous calendar month in `APP_TIMEZONE`
+  - `GET /api/reports/daily` — Daily report (optional `date=YYYY-MM-DD`, defaults to today in `APP_TIMEZONE`; future dates rejected)
+  - `GET /api/reports/month-to-date` — 1st of the selected date's month through the selected date (optional `date=YYYY-MM-DD`, defaults to today in `APP_TIMEZONE`)
+  - `GET /api/reports/previous-month` — Complete previous calendar month relative to the selected date (optional `date=YYYY-MM-DD`, defaults to today in `APP_TIMEZONE`)
 
 ---
 
@@ -259,7 +259,7 @@ Running `npm run seed` from `server/` creates/refreshes a seeded demonstration u
 
 ### Mocked Unit/API Tests vs. Live Database Checks
 
-- **`npm test` (Jest + Supertest):** Runs the 7 backend test suites (`73` tests) with Prisma mocked in route/service specs (`health`, `config`, `schema`, `startup`, `auth`, `readings`, `reports`). These tests do not require or mutate live PostgreSQL data.
+- **`npm test` (Jest + Supertest):** Runs the 7 backend test suites (`78` tests) with Prisma mocked in route/service specs (`health`, `config`, `schema`, `startup`, `auth`, `readings`, `reports`). These tests do not require or mutate live PostgreSQL data.
 - **`npm run db:check`:** Verifies live `DATABASE_URL` configuration and executes an actual PostgreSQL query via Prisma.
 
 ### Backend (`server/`)
@@ -316,6 +316,25 @@ Sweety uses PostgreSQL managed through **Prisma ORM** ([server/prisma/schema.pri
 - **`CLIENT_URL` / CORS blocked requests:** Ensure `CLIENT_URL` in `server/.env` matches the exact origin of the running frontend (for example, `http://localhost:5173`).
 - **Incorrect `DATABASE_URL` or PostgreSQL credentials (`P1000` / `P1003`):** Verify that the username (`sweety_user`), database (`sweety_db`), and password in `server/.env` match the `POSTGRES_PASSWORD` used when initializing the Docker container. If the volume already holds a different password, either match it or recreate the dev volume with `docker compose down -v`.
 - **Frontend cannot reach backend or dates look shifted:** Confirm `VITE_API_URL` in `client/.env` points to your running backend `/api` URL (default `http://localhost:5000/api`) and `VITE_APP_TIMEZONE` matches `APP_TIMEZONE` (`Asia/Kolkata`).
+
+---
+
+## Notes
+
+- **Assumptions:**
+  - Single-patient tracking model where every reading belongs strictly to the authenticated user (`userId`).
+  - Glucose readings are whole integers from `40` to `600 mg/dL` across four fixed slots (`Morning`, `After Breakfast`, `After Lunch`, `After Dinner`). Enforcing `@@unique([userId, date, slot])` in PostgreSQL also guarantees a hard cap of at most four readings per day.
+  - Opening the **Log reading** modal from the dashboard always defaults its date field to today's date in the configured timezone, even while browsing historical report dates.
+- **Timezone behavior:** Reading dates are stored as timezone-less PostgreSQL `DATE` (`YYYY-MM-DD`) values, while "today" defaults and future-date checks are evaluated consistently in `APP_TIMEZONE` and `VITE_APP_TIMEZONE` (default `Asia/Kolkata`) to avoid midnight UTC shifts.
+- **Reporting date-range behavior:** The `/dashboard` report date picker defaults to today and prevents selecting future dates. Choosing a date `D` updates all three reports together:
+  - **Daily:** Readings recorded on `D`.
+  - **Month-to-date:** `1st` of `D`'s month through `D`.
+  - **Monthly (Previous month):** Complete prior calendar month relative to `D` (including January-to-December year rollover and leap-year February lengths).
+- **Informational use only:** Sweety is built for personal blood glucose tracking and assignment demonstration purposes only. It does **not** provide medical diagnosis, clinical interpretation, or treatment advice.
+- **Future improvements:**
+  - Interactive trend charts (e.g., Recharts) across daily/monthly windows.
+  - Server-side pagination on `GET /api/readings` (`page` / `limit`).
+  - Automated frontend unit and component tests (e.g., Vitest + React Testing Library).
 
 ---
 

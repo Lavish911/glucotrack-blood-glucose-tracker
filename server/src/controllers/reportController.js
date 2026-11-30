@@ -10,7 +10,7 @@ async function daily(req, res) {
 }
 
 async function monthToDate(req, res) {
-  const report = await reportService.getMonthToDateReport(req.user.id);
+  const report = await reportService.getMonthToDateReport(req.user.id, req.query);
 
   res.status(200).json({
     success: true,
@@ -19,7 +19,7 @@ async function monthToDate(req, res) {
 }
 
 async function previousMonth(req, res) {
-  const report = await reportService.getPreviousMonthReport(req.user.id);
+  const report = await reportService.getPreviousMonthReport(req.user.id, req.query);
 
   res.status(200).json({
     success: true,

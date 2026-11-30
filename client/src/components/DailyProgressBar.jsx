@@ -4,7 +4,11 @@ import { READING_SLOTS } from '../utils/readings';
  * DailyProgressBar — neutral progress tracker for the four daily reading slots.
  * Does not classify missing slots as medically abnormal.
  */
-export default function DailyProgressBar({ readings = [], onSelectMissingSlot }) {
+export default function DailyProgressBar({
+  readings = [],
+  onSelectMissingSlot,
+  isToday = true,
+}) {
   const bySlot = new Map(readings.map((r) => [r.slot, r]));
   const completedCount = READING_SLOTS.filter((s) => bySlot.has(s.value)).length;
   const progressPercent = Math.round((completedCount / READING_SLOTS.length) * 100);
@@ -23,7 +27,8 @@ export default function DailyProgressBar({ readings = [], onSelectMissingSlot })
             Daily readings progress
           </h2>
           <p className="mt-0.5 text-xs text-ink-muted">
-            {completedCount} of {READING_SLOTS.length} daily slots recorded today
+            {completedCount} of {READING_SLOTS.length} daily slots recorded
+            {isToday ? ' today' : ''}
           </p>
         </div>
 
@@ -73,6 +78,20 @@ export default function DailyProgressBar({ readings = [], onSelectMissingSlot })
                 <span className="rounded-full bg-forest px-2.5 py-0.5 text-[11px] font-medium text-warm-white">
                   Logged
                 </span>
+              </div>
+            );
+          }
+
+          if (!isToday) {
+            return (
+              <div
+                key={slotItem.value}
+                className="flex items-center justify-between rounded-xl border border-border-subtle bg-soft-neutral/50 px-4 py-3 text-left"
+              >
+                <div>
+                  <p className="text-xs font-medium text-ink">{slotItem.label}</p>
+                  <p className="mt-0.5 text-xs text-ink-muted">Not recorded</p>
+                </div>
               </div>
             );
           }

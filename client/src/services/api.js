@@ -171,27 +171,29 @@ function parseReportPayload(data) {
   };
 }
 
-export async function getDailyReport(filters = {}, config = {}) {
+async function fetchReport(endpoint, filters = {}, config = {}) {
   const params = {};
   if (filters.date) {
     params.date = filters.date;
   }
 
-  const res = await api.get('/reports/daily', {
+  const res = await api.get(endpoint, {
     ...config,
     params,
   });
   return parseReportPayload(res.data);
 }
 
-export async function getMonthToDateReport(config = {}) {
-  const res = await api.get('/reports/month-to-date', config);
-  return parseReportPayload(res.data);
+export function getDailyReport(filters = {}, config = {}) {
+  return fetchReport('/reports/daily', filters, config);
 }
 
-export async function getPreviousMonthReport(config = {}) {
-  const res = await api.get('/reports/previous-month', config);
-  return parseReportPayload(res.data);
+export function getMonthToDateReport(filters = {}, config = {}) {
+  return fetchReport('/reports/month-to-date', filters, config);
+}
+
+export function getPreviousMonthReport(filters = {}, config = {}) {
+  return fetchReport('/reports/previous-month', filters, config);
 }
 
 export default api;

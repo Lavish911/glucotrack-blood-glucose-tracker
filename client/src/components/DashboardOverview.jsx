@@ -3,9 +3,9 @@ import { formatDisplayDate } from '../utils/date';
 import { formatGlucoseStat } from '../utils/readings';
 
 /**
- * DashboardOverview — Today's summary stats sourced strictly from GET /api/reports/daily.
+ * DashboardOverview — Selected date summary stats sourced strictly from GET /api/reports/daily.
  */
-export default function DashboardOverview({ report }) {
+export default function DashboardOverview({ report, isToday = true }) {
   const summary = report?.summary || {
     readingCount: 0,
     averageGlucose: null,
@@ -22,7 +22,7 @@ export default function DashboardOverview({ report }) {
           id="todays-overview-heading"
           className="font-heading text-lg font-semibold text-ink"
         >
-          Today&apos;s overview
+          {isToday ? "Today's overview" : 'Daily overview'}
         </h2>
         <p className="text-sm text-ink-muted">
           {reportDate ? formatDisplayDate(reportDate) : 'Today'}
@@ -31,7 +31,7 @@ export default function DashboardOverview({ report }) {
 
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Readings today"
+          label={isToday ? 'Readings today' : 'Readings'}
           value={summary.readingCount}
           caption={hasReadings ? `${summary.readingCount} of 4 slots` : 'No readings yet'}
           highlight
@@ -40,19 +40,37 @@ export default function DashboardOverview({ report }) {
           label="Average glucose"
           value={formatGlucoseStat(summary.averageGlucose)}
           unit="mg/dL"
-          caption={hasReadings ? 'Mean of today’s readings' : 'No data recorded'}
+          caption={
+            hasReadings
+              ? isToday
+                ? 'Mean of today’s readings'
+                : 'Mean for selected date'
+              : 'No data recorded'
+          }
         />
         <StatCard
           label="Minimum"
           value={formatGlucoseStat(summary.minimumGlucose)}
           unit="mg/dL"
-          caption={hasReadings ? 'Lowest reading today' : 'No data recorded'}
+          caption={
+            hasReadings
+              ? isToday
+                ? 'Lowest reading today'
+                : 'Lowest for selected date'
+              : 'No data recorded'
+          }
         />
         <StatCard
           label="Maximum"
           value={formatGlucoseStat(summary.maximumGlucose)}
           unit="mg/dL"
-          caption={hasReadings ? 'Highest reading today' : 'No data recorded'}
+          caption={
+            hasReadings
+              ? isToday
+                ? 'Highest reading today'
+                : 'Highest for selected date'
+              : 'No data recorded'
+          }
         />
       </div>
     </section>

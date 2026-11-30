@@ -7,7 +7,12 @@ import {
   getPreviousMonthReport,
   isRequestCanceled,
 } from '../services/api';
-import { getTodayInAppTimezone } from '../utils/date';
+import {
+  formatDisplayDate,
+  getTodayInAppTimezone,
+  isFutureCalendarDate,
+  isValidCalendarDate,
+} from '../utils/date';
 import { pickDefaultSlot, sortReadingsChronologically } from '../utils/readings';
 import { extractApiErrorMessage } from '../utils/validation';
 import { useReadingActions } from '../hooks/useReadingActions';
@@ -23,7 +28,9 @@ import SuccessBanner from '../components/SuccessBanner';
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const todayStr = getTodayInAppTimezone();
 
+  const [selectedDate, setSelectedDate] = useState(todayStr);
   const [dailyReport, setDailyReport] = useState(null);
   const [monthToDateReport, setMonthToDateReport] = useState(null);
   const [previousMonthReport, setPreviousMonthReport] = useState(null);
@@ -32,51 +39,72 @@ export default function Dashboard() {
   const [error, setError] = useState('');
 
   const fetchVersionRef = useRef(0);
+  const hasLoadedRef = useRef(false);
 
-  const loadReports = useCallback(async ({ signal, background = false } = {}) => {
-    const version = fetchVersionRef.current + 1;
-    fetchVersionRef.current = version;
-
-    if (background) {
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-    }
-    setError('');
-
-    try {
-      const [daily, monthToDate, previousMonth] = await Promise.all([
-        getDailyReport({}, { signal }),
-        getMonthToDateReport({ signal }),
-        getPreviousMonthReport({ signal }),
-      ]);
-
-      if (fetchVersionRef.current !== version) return;
-
-      setDailyReport(daily);
-      setMonthToDateReport(monthToDate);
-      setPreviousMonthReport(previousMonth);
-    } catch (err) {
-      if (isRequestCanceled(err) || fetchVersionRef.current !== version) {
-        return;
-      }
-      setError(
-        extractApiErrorMessage(
-          err,
-          'Unable to load your dashboard reports right now. Please try again.',
-        ),
-      );
-    } finally {
-      if (fetchVersionRef.current === version) {
+  const loadReports = useCallback(
+    async ({ signal, background } = {}) => {
+      if (!isValidCalendarDate(selectedDate)) {
+        setError('Please select a valid date in YYYY-MM-DD format.');
         setLoading(false);
         setRefreshing(false);
+        return;
       }
-    }
-  }, []);
+
+      if (isFutureCalendarDate(selectedDate)) {
+        setError('Report date cannot be in the future.');
+        setLoading(false);
+        setRefreshing(false);
+        return;
+      }
+
+      const useBackground = background ?? hasLoadedRef.current;
+      const version = fetchVersionRef.current + 1;
+      fetchVersionRef.current = version;
+
+      if (useBackground) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+      setError('');
+
+      try {
+        const filters = { date: selectedDate };
+        const [daily, monthToDate, previousMonth] = await Promise.all([
+          getDailyReport(filters, { signal }),
+          getMonthToDateReport(filters, { signal }),
+          getPreviousMonthReport(filters, { signal }),
+        ]);
+
+        if (fetchVersionRef.current !== version) return;
+
+        hasLoadedRef.current = true;
+        setDailyReport(daily);
+        setMonthToDateReport(monthToDate);
+        setPreviousMonthReport(previousMonth);
+      } catch (err) {
+        if (isRequestCanceled(err) || fetchVersionRef.current !== version) {
+          return;
+        }
+        setError(
+          extractApiErrorMessage(
+            err,
+            'Unable to load your dashboard reports right now. Please try again.',
+          ),
+        );
+      } finally {
+        if (fetchVersionRef.current === version) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    },
+    [selectedDate],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
-    loadReports({ signal: controller.signal, background: false });
+    loadReports({ signal: controller.signal });
     return () => controller.abort();
   }, [loadReports]);
 
@@ -85,9 +113,11 @@ export default function Dashboard() {
     [loadReports],
   );
 
-  const todayStr = dailyReport?.period?.startDate || getTodayInAppTimezone();
-  const todaysReadings = sortReadingsChronologically(dailyReport?.readings || []);
-  const nextSuggestedSlot = pickDefaultSlot(todaysReadings);
+  const isSelectedDateToday = selectedDate === todayStr;
+  const displayedDate = dailyReport?.period?.startDate || selectedDate;
+  const displayedIsToday = displayedDate === todayStr;
+  const selectedDayReadings = sortReadingsChronologically(dailyReport?.readings || []);
+  const nextSuggestedSlot = pickDefaultSlot(selectedDayReadings);
 
   const {
     formProps,
@@ -99,6 +129,7 @@ export default function Dashboard() {
     openDeleteConfirm,
   } = useReadingActions({
     onAfterMutation: refreshAfterMutation,
+    // Always keep the new-reading form defaulting to today's date in APP_TIMEZONE.
     defaultDate: todayStr,
   });
 
@@ -108,7 +139,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-8">
       {/* Header Row */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-sm font-medium text-muted-green">
             Welcome{user?.name ? `, ${user.name}` : ''}
@@ -118,13 +149,41 @@ export default function Dashboard() {
           </h1>
         </div>
 
-        <button
-          type="button"
-          onClick={() => openCreateModal(nextSuggestedSlot)}
-          className="inline-flex w-full items-center justify-center rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-warm-white transition-colors hover:bg-forest-hover focus:outline-none focus:ring-2 focus:ring-forest/40 focus:ring-offset-2 sm:w-auto"
-        >
-          + Log reading
-        </button>
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border-subtle bg-soft-neutral/60 px-3 py-1.5">
+            <label
+              htmlFor="dashboard-report-date"
+              className="text-xs font-medium text-ink-muted"
+            >
+              Report date
+            </label>
+            <input
+              id="dashboard-report-date"
+              type="date"
+              max={todayStr}
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="rounded-md border border-border-subtle bg-warm-white px-2.5 py-1 text-sm text-ink focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/15"
+            />
+            {!isSelectedDateToday && (
+              <button
+                type="button"
+                onClick={() => setSelectedDate(todayStr)}
+                className="text-xs font-semibold text-forest hover:underline focus:outline-none focus:ring-2 focus:ring-forest/25 rounded"
+              >
+                Today
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => openCreateModal(displayedIsToday ? nextSuggestedSlot : 'MORNING')}
+            className="inline-flex w-full items-center justify-center rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-warm-white transition-colors hover:bg-forest-hover focus:outline-none focus:ring-2 focus:ring-forest/40 focus:ring-offset-2 sm:w-auto"
+          >
+            + Log reading
+          </button>
+        </div>
       </div>
 
       <SuccessBanner
@@ -144,21 +203,24 @@ export default function Dashboard() {
         <LoadingState message="Loading your daily and monthly reports…" />
       ) : hasLoadedReports ? (
         <>
-          <DashboardOverview report={dailyReport} />
+          <DashboardOverview report={dailyReport} isToday={displayedIsToday} />
 
           <DailyProgressBar
-            readings={todaysReadings}
+            readings={selectedDayReadings}
+            isToday={displayedIsToday}
             onSelectMissingSlot={(slot) => openCreateModal(slot)}
           />
 
-          {/* Today's Readings */}
+          {/* Selected Date Readings */}
           <section aria-labelledby="todays-readings-heading" className="space-y-4">
             <div className="flex items-center justify-between gap-4">
               <h2
                 id="todays-readings-heading"
                 className="font-heading text-lg font-semibold text-ink"
               >
-                Today&apos;s readings
+                {displayedIsToday
+                  ? "Today's readings"
+                  : `Readings for ${formatDisplayDate(displayedDate)}`}
               </h2>
               <Link
                 to="/readings"
@@ -169,11 +231,19 @@ export default function Dashboard() {
             </div>
 
             <ReadingList
-              readings={todaysReadings}
-              emptyTitle="No readings logged today"
-              emptyDescription="Record your morning or post-meal reading to track today’s summary."
-              emptyActionLabel="Log today’s first reading"
-              onEmptyAction={() => openCreateModal(nextSuggestedSlot)}
+              readings={selectedDayReadings}
+              emptyTitle={
+                displayedIsToday ? 'No readings logged today' : 'No readings logged for this date'
+              }
+              emptyDescription={
+                displayedIsToday
+                  ? 'Record your morning or post-meal reading to track today’s summary.'
+                  : 'No blood glucose readings were recorded on the selected date.'
+              }
+              emptyActionLabel={displayedIsToday ? 'Log today’s first reading' : 'Log reading'}
+              onEmptyAction={() =>
+                openCreateModal(displayedIsToday ? nextSuggestedSlot : 'MORNING')
+              }
               onEdit={openEditModal}
               onDelete={openDeleteConfirm}
             />

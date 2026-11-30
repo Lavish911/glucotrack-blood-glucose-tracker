@@ -87,49 +87,51 @@ function buildReport(period, rawReadings) {
   };
 }
 
-async function getDailyReport(userId, query = {}) {
+function resolveReportTargetDate(query = {}) {
   const hasDate = query.date !== undefined;
-  const targetDateStr = hasDate ? query.date : getTodayDateString();
-  const targetDate = parseCalendarDate(targetDateStr, { disallowFuture: hasDate });
+  const rawDate = hasDate ? query.date : getTodayDateString();
+  const targetDate = parseCalendarDate(rawDate, { disallowFuture: hasDate });
 
-  const rawReadings = await prisma.reading.findMany({
+  return {
+    targetDate,
+    targetDateStr: targetDate.toISOString().slice(0, 10),
+  };
+}
+
+async function fetchUserReadings(userId, dateFilter) {
+  return prisma.reading.findMany({
     where: {
       userId,
-      date: targetDate,
+      date: dateFilter,
     },
     orderBy: [{ date: 'desc' }, { slot: 'asc' }],
     select: READING_SELECT,
   });
+}
 
-  const formattedDate = targetDate.toISOString().slice(0, 10);
+async function getDailyReport(userId, query = {}) {
+  const { targetDate, targetDateStr } = resolveReportTargetDate(query);
+  const rawReadings = await fetchUserReadings(userId, targetDate);
 
   return buildReport(
     {
-      startDate: formattedDate,
-      endDate: formattedDate,
-      label: `Daily (${formattedDate})`,
+      startDate: targetDateStr,
+      endDate: targetDateStr,
+      label: `Daily (${targetDateStr})`,
     },
     rawReadings
   );
 }
 
-async function getMonthToDateReport(userId) {
-  const todayStr = getTodayDateString();
-  const [year, month, day] = todayStr.split('-').map(Number);
+async function getMonthToDateReport(userId, query = {}) {
+  const { targetDateStr } = resolveReportTargetDate(query);
+  const [year, month, day] = targetDateStr.split('-').map(Number);
 
   const startDate = new Date(Date.UTC(year, month - 1, 1));
   const endDate = new Date(Date.UTC(year, month - 1, day));
-
-  const rawReadings = await prisma.reading.findMany({
-    where: {
-      userId,
-      date: {
-        gte: startDate,
-        lte: endDate,
-      },
-    },
-    orderBy: [{ date: 'desc' }, { slot: 'asc' }],
-    select: READING_SELECT,
+  const rawReadings = await fetchUserReadings(userId, {
+    gte: startDate,
+    lte: endDate,
   });
 
   const startDateStr = startDate.toISOString().slice(0, 10);
@@ -137,33 +139,25 @@ async function getMonthToDateReport(userId) {
   return buildReport(
     {
       startDate: startDateStr,
-      endDate: todayStr,
+      endDate: targetDateStr,
       label: `${MONTH_NAMES[month - 1]} ${year} (Month-to-Date)`,
     },
     rawReadings
   );
 }
 
-async function getPreviousMonthReport(userId) {
-  const todayStr = getTodayDateString();
-  const [year, month] = todayStr.split('-').map(Number);
+async function getPreviousMonthReport(userId, query = {}) {
+  const { targetDateStr } = resolveReportTargetDate(query);
+  const [year, month] = targetDateStr.split('-').map(Number);
 
   const prevYear = month === 1 ? year - 1 : year;
   const prevMonth = month === 1 ? 12 : month - 1;
 
   const startDate = new Date(Date.UTC(prevYear, prevMonth - 1, 1));
   const endDate = new Date(Date.UTC(prevYear, prevMonth, 0));
-
-  const rawReadings = await prisma.reading.findMany({
-    where: {
-      userId,
-      date: {
-        gte: startDate,
-        lte: endDate,
-      },
-    },
-    orderBy: [{ date: 'desc' }, { slot: 'asc' }],
-    select: READING_SELECT,
+  const rawReadings = await fetchUserReadings(userId, {
+    gte: startDate,
+    lte: endDate,
   });
 
   return buildReport(
