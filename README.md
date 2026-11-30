@@ -1,343 +1,355 @@
 # Sweety — Blood Glucose Tracker
 
-A blood glucose tracking web application for diabetes patients, built as a technical assignment for **Kenpath Careers**.
+A full-stack web application for logging daily blood glucose readings across four meal-time slots, browsing reading history, and reviewing daily and monthly summary reports with an interactive trend chart.
+
+Built for the **Kenpath Careers Junior Full Stack Developer — JavaScript & AI** assignment.
+
+> [!NOTE]
+> Sweety is a personal **tracking and reporting** tool only. It calculates descriptive statistics (counts, averages, minimums, and maximums) from recorded readings and does **not** set medical targets, interpret clinical ranges, diagnose conditions, or recommend treatment.
+
+![Stack](https://img.shields.io/badge/Stack-React%2019%20%7C%20Express%205%20%7C%20Prisma%206%20%7C%20PostgreSQL-1F3D2B)
+![Charts](https://img.shields.io/badge/Charts-Recharts%203-2E6F40)
+![Tests](https://img.shields.io/badge/Backend%20Tests-7%20Suites%20%7C%2078%20Passing-1F3D2B)
+![Deployment](https://img.shields.io/badge/Deployed-Vercel%20%2B%20Neon-0F172A)
+
+- **Live Frontend:** https://sweety-blood-glucose-tracker-one.vercel.app
+- **Live Backend API:** https://sweety-api.vercel.app
+- **GitHub Repository:** https://github.com/Lavish911/sweety-blood-glucose-tracker
+- **Demo Account:** `demo@sweety.local` / `SweetyDemo2026!` *(shared public workspace — see [Demo account](#demo-account))*
 
 ---
 
-##  Project Overview
+## Visual preview
 
-Sweety helps patients log and review daily blood glucose readings (`mg/dL`) across four daily meal slots and track daily, month-to-date, and previous-month summaries.
+![Sweety dashboard overview and monthly Recharts trend chart](docs/screenshots/dashboard-overview-and-chart-desktop.png)
 
-### Implemented Features
-
-- **User authentication:** Registration, sign-in, session restoration (`GET /api/auth/me`), bcrypt password hashing, and HS256 JWT authentication.
-- **Secure blood glucose readings CRUD:** Create, list (with `date` or `month` filters), inspect, edit, and delete readings scoped strictly to the authenticated user (`40–600 mg/dL` integers).
-- **Four daily reading slots:** `MORNING`, `AFTER_BREAKFAST`, `AFTER_LUNCH`, and `AFTER_DINNER` (displayed in the UI as **Morning**, **After Breakfast**, **After Lunch**, and **After Dinner**), enforced uniquely per `(userId, date, slot)`.
-- **Dashboard & monthly summaries:** Daily overview, 4-slot daily progress tracker, chronological selected-day readings, month-to-date summary, and previous calendar month summary displayed on `/dashboard` for a selectable non-future report date (defaulting to today in `APP_TIMEZONE`), plus full filterable history on `/readings`.
-- **Canonical calendar timezone:** `APP_TIMEZONE` / `VITE_APP_TIMEZONE` (default `Asia/Kolkata`) for consistent calendar-date validation and summaries without UTC date-shift issues.
+*Desktop dashboard showing today's summary cards, 4-slot completion bar, monthly comparison cards, and the Recharts month-to-date trend chart.*
 
 ---
 
-## 🛠 Technology Stack
+## Quick navigation
 
-| Layer        | Technology                               |
-| ------------ | ---------------------------------------- |
-| Frontend     | React, Vite, React Router, Axios         |
-| Styling      | Tailwind CSS v4                          |
-| Backend      | Node.js, Express 5                       |
-| ORM          | Prisma 6                                 |
-| Database     | PostgreSQL 16 (Docker Compose)           |
-| Auth         | bcryptjs, JWT (`jsonwebtoken`)           |
-| Testing      | Jest, Supertest                          |
+- [Features](#features)
+- [Screenshots and walkthrough](#screenshots-and-walkthrough)
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [How report dates behave](#how-report-dates-behave)
+- [Getting started](#getting-started)
+- [Environment variables](#environment-variables)
+- [Demo account](#demo-account)
+- [API documentation](#api-documentation)
+- [Testing](#testing)
+- [Project structure](#project-structure)
+- [Notes and future improvements](#notes-and-future-improvements)
 
 ---
 
-## 📁 Folder Structure
+## Features
 
+- **JWT authentication:** Registration, login, and session verification (`GET /api/auth/me`) backed by `bcryptjs` password hashing and Bearer JWTs.
+- **Four daily reading slots:** Enforces one reading per user per calendar date and slot (`Morning`, `After Breakfast`, `After Lunch`, `After Dinner`), storing whole-number glucose values between `40` and `600 mg/dL`.
+- **Daily progress and overview:** Shows readings logged for the selected report date alongside daily count, average, minimum, maximum, and per-slot completion status.
+- **Historical report date selection:** Switch the dashboard **Report date** picker to any past calendar date (future dates are blocked) to inspect that day's readings, the corresponding month-to-date slice, and the calendar month before it, or click **Today** to return immediately.
+- **Month-to-date Recharts trend chart:** Plots individual slot measurements over the selected calendar month through the selected report date, distinguishing all four slots cleanly with separate series/markers, leaving missing days blank without fabricating points, and displaying `date`, `slot`, and `mg/dL` in hover tooltips.
+- **Readings history & CRUD modals:** Filter the full history by `All`, `By date`, or `By month`, and create, edit, or delete readings cleanly with confirmation prompts and database-backed validation.
+- **Responsive layout:** Adapts across desktop and narrow viewports (`375px` mobile verified without horizontal overflow).
+
+---
+
+## Screenshots and walkthrough
+
+All visual assets below were captured against the live production deployment.
+
+| View | Preview |
+| --- | --- |
+| Interactive trend tooltip | [![Trend chart tooltip on 15 Nov 2026](docs/screenshots/dashboard-trend-tooltip-desktop.png)](docs/screenshots/dashboard-trend-tooltip-desktop.png) |
+| Historical report date (`15 Nov 2026`) | [![Historical report date view with Today reset](docs/screenshots/dashboard-historical-date-desktop.png)](docs/screenshots/dashboard-historical-date-desktop.png) |
+| Log reading modal | [![Add reading modal defaulting to today's date](docs/screenshots/add-reading-modal-desktop.png)](docs/screenshots/add-reading-modal-desktop.png) |
+| Readings history & filters | [![Readings page with date and month filters](docs/screenshots/readings-history-desktop.png)](docs/screenshots/readings-history-desktop.png) |
+| Sign-in screen | [![Sign-in page](docs/screenshots/login-desktop.png)](docs/screenshots/login-desktop.png) |
+| Mobile dashboard (`375px`) | [![Mobile dashboard layout at 375px](docs/screenshots/dashboard-mobile.png)](docs/screenshots/dashboard-mobile.png) |
+
+**End-to-end walkthrough video:** [`docs/demo/sweety-demo-walkthrough.webm`](docs/demo/sweety-demo-walkthrough.webm) *(2m 29s silent visual capture, ~9.1 MB — covers login, dashboard summaries, interactive trend chart, historical date selection and `Today` reset, `/readings` filters, modal create/edit/delete, and mobile view).*
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 19, Vite 6, Tailwind CSS v4, React Router v7, Axios, Recharts 3 |
+| Backend | Node.js, Express 5, JSON Web Tokens (`jsonwebtoken`), `bcryptjs` |
+| Database & ORM | PostgreSQL (Neon in production, Docker Postgres locally), Prisma 6 |
+| Backend Testing | Jest 30, Supertest 7 |
+| Hosting | Vercel (static SPA rewrite for `client`, Express API for `server`) |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  User["Browser (React 19 SPA on Vercel)"] -->|"HTTPS + Bearer JWT"| API["Express 5 API (Vercel Serverless)"]
+  API -->|"Auth & Validation"| Services["Services (Auth / Readings / Reports)"]
+  Services -->|"Prisma ORM"| DB["PostgreSQL (Neon)"]
+  API -->|"Daily & Monthly Aggregations"| User
+  User -->|"Renders Readings"| Chart["Recharts Trend Chart"]
 ```
-Sweety/
-├── client/                 # React frontend (Vite + Tailwind CSS v4)
-├── server/
-│   ├── prisma/             # Prisma schema, migrations, and seed.js
+
+Both frontend date formatting and backend date validation operate on explicit `YYYY-MM-DD` calendar strings resolved against the configured application timezone (`Asia/Kolkata` by default), rather than truncating UTC ISO timestamps, preventing off-by-one day shifts around midnight.
+
+---
+
+## How report dates behave
+
+Sweety decouples **viewing historical reports** from **logging a new reading**:
+
+Suppose today in `APP_TIMEZONE` (`Asia/Kolkata`) is **30 November 2026**, and you set the dashboard **Report date** picker to **15 November 2026** (`2026-11-15`):
+
+1. **Daily overview & readings list** display only readings from `2026-11-15` (headed *"Daily overview"* instead of *"Today's overview"*).
+2. **Month-to-date summary & Recharts trend chart** include only readings from `2026-11-01` through `2026-11-15` (readings recorded between 16–30 November are excluded while viewing 15 November).
+3. **Previous-month summary** covers the entire prior calendar month: `2026-10-01` through `2026-10-31`.
+4. **Resetting to today:** Clicking **Today** sets the report date back to `2026-11-30` across all three report panels and the chart.
+5. **Future dates blocked:** Both the browser date input (`max` set to today) and the backend report/reading validators reject future dates.
+6. **Add reading form stays on today:** Opening **+ Log reading** always defaults the Date field to today's date (`2026-11-30`), even while inspecting `2026-11-15` on the dashboard, so routine entries aren't accidentally backdated.
+
+---
+
+## Getting started
+
+### Prerequisites
+
+- **Node.js** (v20+ recommended) and **npm**
+- **Docker** (for the included PostgreSQL service) or a local **PostgreSQL** instance
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/Lavish911/sweety-blood-glucose-tracker.git
+cd sweety-blood-glucose-tracker
+```
+
+### 2. Start PostgreSQL (Docker option)
+
+Set a local database password and launch PostgreSQL 16 with `docker-compose.yml`:
+
+```bash
+# PowerShell example:
+$env:POSTGRES_PASSWORD="choose_a_local_password"
+docker compose up -d
+```
+
+*(If you prefer a local Postgres installation or Neon database instead of Docker, skip this step and set `DATABASE_URL` directly in `server/.env`.)*
+
+### 3. Configure and start the backend (`server`)
+
+```bash
+cd server
+npm install
+cp .env.example .env
+```
+
+Edit `server/.env` to set your real `DATABASE_URL` and replace the placeholder `JWT_SECRET` (the server refuses to boot if `JWT_SECRET` is missing or left as `your_jwt_secret_here`).
+
+Run migrations, generate the Prisma client, optionally seed the demo account, verify DB connectivity, and start the dev server:
+
+```bash
+npm run prisma:migrate
+npm run prisma:generate
+npm run seed        # optional: adds demo@sweety.local and sample readings
+npm run db:check    # optional: confirms PostgreSQL connectivity
+npm run dev         # starts on http://localhost:5000
+```
+
+### 4. Configure and start the frontend (`client`)
+
+In a second terminal from the repository root:
+
+```bash
+cd client
+npm install
+cp .env.example .env
+npm run dev         # starts on http://localhost:5173
+```
+
+---
+
+## Environment variables
+
+Templates live at [`server/.env.example`](server/.env.example) and [`client/.env.example`](client/.env.example).
+
+<details>
+<summary>View backend and frontend environment variables</summary>
+
+### Backend (`server/.env`)
+
+| Variable | Default / Example | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | `postgresql://sweety_user:...@127.0.0.1:5432/sweety_db?schema=public` | PostgreSQL connection string used by Prisma |
+| `PORT` | `5000` | HTTP server port (`1–65535`) |
+| `APP_TIMEZONE` | `Asia/Kolkata` | Valid IANA timezone used to resolve "today" and block future dates |
+| `JWT_SECRET` | *(required, non-placeholder)* | Signing key for auth tokens (`your_jwt_secret_here` is rejected) |
+| `JWT_EXPIRES_IN` | `7d` | Token lifetime expression accepted by `jsonwebtoken` |
+| `CLIENT_URL` | `http://localhost:5173` | Allowed CORS origin (`http` or `https` URL) |
+
+### Frontend (`client/.env`)
+
+| Variable | Default / Example | Purpose |
+| --- | --- | --- |
+| `VITE_API_URL` | `http://localhost:5000/api` | Base URL for backend API requests |
+| `VITE_APP_TIMEZONE` | `Asia/Kolkata` | Valid IANA timezone matching the backend for date pickers and labels |
+
+</details>
+
+---
+
+## Demo account
+
+You can sign in immediately on the live site (or after running `npm run seed` locally):
+
+- **Email:** `demo@sweety.local`
+- **Password:** `SweetyDemo2026!`
+
+> [!IMPORTANT]
+> The hosted demo credentials point to a shared public demo workspace seeded with sample readings. Anyone using those credentials can add, edit, or delete readings inside that account. Register a personal account on `/register` if you want an isolated workspace.
+
+---
+
+## API documentation
+
+All endpoints sit under `/api`. Protected endpoints require `Authorization: Bearer <token>`. Validation and operational errors return:
+
+```json
+{
+  "success": false,
+  "error": {
+    "message": "Descriptive error message"
+  }
+}
+```
+
+<details>
+<summary>View all API endpoints, query parameters, and response shapes</summary>
+
+### Health
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Public | Liveness check (`200`) |
+| `GET` | `/api/health/ready` | Public | Readiness check querying PostgreSQL (`200` ready, `503` unavailable) |
+
+### Authentication
+
+| Method | Path | Auth | Body / Query | Response |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | Public | `{ name, email, password }` *(min 8 chars)* | `201` `{ success, message, user, token }` |
+| `POST` | `/api/auth/login` | Public | `{ email, password }` | `200` `{ success, message, user, token }` |
+| `GET` | `/api/auth/me` | Bearer | — | `200` `{ success, user }` |
+
+### Readings CRUD
+
+Valid slots: `MORNING`, `AFTER_BREAKFAST`, `AFTER_LUNCH`, `AFTER_DINNER`.
+Valid glucose range: whole integers `40–600` (`mg/dL`). Dates use `YYYY-MM-DD` and cannot be in the future.
+
+| Method | Path | Auth | Body / Query | Response |
+| --- | --- | --- | --- | --- |
+| `POST` | `/api/readings` | Bearer | `{ date, slot, glucoseLevel }` | `201` `{ success, message, reading }` |
+| `GET` | `/api/readings` | Bearer | Optional `?date=YYYY-MM-DD` **or** `?month=YYYY-MM` *(mutually exclusive)* | `200` `{ success, readings }` |
+| `GET` | `/api/readings/:id` | Bearer | Route param `:id` | `200` `{ success, reading }` |
+| `PATCH` | `/api/readings/:id` | Bearer | Partial `{ date, slot, glucoseLevel }` | `200` `{ success, message, reading }` |
+| `DELETE` | `/api/readings/:id` | Bearer | Route param `:id` | `204` empty body |
+
+### Reports
+
+All report endpoints accept an optional `?date=YYYY-MM-DD` target date (non-future, validated cleanly including leap years). When omitted, they default to today in `APP_TIMEZONE`.
+
+| Method | Path | Auth | Coverage |
+| --- | --- | --- | --- |
+| `GET` | `/api/reports/daily` | Bearer | Single target day |
+| `GET` | `/api/reports/month-to-date` | Bearer | 1st of target month through target day |
+| `GET` | `/api/reports/previous-month` | Bearer | Full calendar month preceding target month |
+
+Each `200` report response has the shape `{ success: true, period: { label, startDate, endDate }, summary: { readingCount, daysWithReadings, averageGlucose, minimumGlucose, maximumGlucose }, readings, dailyBreakdown }`.
+
+</details>
+
+---
+
+## Testing
+
+### Backend automated tests
+
+Run the Jest + Supertest suite from `server/`:
+
+```bash
+cd server
+npm test
+```
+
+- Covers **7 test suites / 78 tests**: configuration validation, health checks, Prisma schema/constraints, server startup behavior, auth flows, readings CRUD/validation, and report boundaries (including month boundaries, leap years, and historical report dates).
+
+### Frontend verification
+
+There is currently **no automated frontend test suite** (`client/` scripts cover `dev`, `build`, and `preview`). Frontend changes are verified with Vite production builds (`cd client && npm run build`) and headless browser checks against the live UI at both desktop and `375px` mobile widths.
+
+---
+
+## Project structure
+
+```text
+sweety-blood-glucose-tracker/
+├── client/
 │   ├── src/
-│   │   ├── config/         # App, database, and Prisma configuration
-│   │   ├── controllers/    # Express route controllers
-│   │   ├── middleware/      # JWT auth and centralized error handler
-│   │   ├── routes/         # Health, auth, readings, and reports routes
-│   │   ├── services/       # Business logic and report aggregation
-│   │   └── utils/          # Password, JWT, error, and DB check helpers
-│   └── tests/              # Jest + Supertest test suites
-├── screenshots/            # Application screenshots
-├── docker-compose.yml      # Root PostgreSQL Docker Compose service
+│   │   ├── components/         # Layout, modals, cards, MonthlySummary, MonthlyGlucoseTrendChart
+│   │   ├── contexts/           # AuthContext
+│   │   ├── hooks/              # useReadingActions
+│   │   ├── pages/              # Dashboard, Readings, Login, Register, NotFound
+│   │   ├── services/           # Axios client & API wrappers
+│   │   └── utils/              # Timezone-safe date helpers, slot metadata, validation
+│   ├── .env.example
+│   ├── package.json
+│   └── vercel.json             # SPA fallback rewrite
+├── docs/
+│   ├── demo/
+│   │   └── sweety-demo-walkthrough.webm
+│   └── screenshots/            # Current production desktop & mobile screenshots
+├── server/
+│   ├── prisma/
+│   │   ├── migrations/         # Initial PostgreSQL migration
+│   │   ├── schema.prisma       # User, Reading, ReadingSlot enum & unique constraint
+│   │   └── seed.js             # Idempotent demo account & sample readings
+│   ├── src/
+│   │   ├── config/             # Env validation, Postgres connectivity, Prisma client
+│   │   ├── controllers/        # Auth, Readings, Reports controllers
+│   │   ├── middleware/         # Bearer auth & centralized safe error handler
+│   │   ├── routes/             # /api/health, /api/auth, /api/readings, /api/reports
+│   │   ├── services/           # Core auth, readings CRUD, and report aggregation logic
+│   │   └── utils/              # AppError, JWT helpers, bcrypt wrapper, DB health check
+│   ├── tests/                  # 7 Jest + Supertest suites (78 tests)
+│   ├── .env.example
+│   └── package.json
 ├── .gitignore
+├── docker-compose.yml          # Local PostgreSQL 16 service
 └── README.md
 ```
 
 ---
 
-## ✅ Prerequisites
+## Notes and future improvements
 
-- **Node.js** ≥ 18.x
-- **npm** ≥ 9.x
-- **Docker** & **Docker Compose** (recommended for PostgreSQL 16)
-- **Git**
+### Implementation notes
 
----
+- **Calendar-date storage over raw timestamps:** Treating reading dates as timezone-consistent `YYYY-MM-DD` boundaries avoids shifting an `Asia/Kolkata` night reading onto the previous UTC day.
+- **Honest trend rendering:** When multiple days inside a month have no readings, the Recharts trend chart skips missing days rather than inventing zero or interpolated filler points.
+- **Vercel serverless readiness:** Express routes run statelessly behind `JWT_SECRET`, and `/api/health/ready` surfaces database readiness without leaking connection strings or stack traces in `errorHandler.js`.
 
-## 🚀 Fresh-Clone Quickstart
+### Next things I would add
 
-### 1. Backend Installation & Database Setup
-
-#### 1. Clone the repository
-
-```bash
-git clone <repository-url>
-cd Sweety
-```
-
-#### 2. Install backend dependencies
-
-```bash
-cd server
-npm install
-```
-
-#### 3. Configure `server/.env`
-
-Copy `server/.env.example` to `server/.env`:
-
-```bash
-# macOS / Linux / Git Bash
-cp .env.example .env
-```
-
-```powershell
-# Windows PowerShell
-Copy-Item .env.example .env
-```
-
-Edit `server/.env` with your local values:
-- Replace `your_db_password_here` in `DATABASE_URL` with the password you will pass to Docker PostgreSQL (`POSTGRES_PASSWORD`).
-- Replace `JWT_SECRET` with a strong random string (the server rejects missing or placeholder `your_jwt_secret_here` values at startup).
-- Keep `127.0.0.1` in `DATABASE_URL` on Windows to avoid IPv6 (`::1`) Docker Desktop port-forwarding stalls.
-
-#### 4. Start PostgreSQL using Docker Compose (from repository root)
-
-Return to the repository root (`Sweety/`), supply `POSTGRES_PASSWORD` (matching the password in `server/.env`), and start PostgreSQL:
-
-```bash
-# macOS / Linux / Git Bash
-cd ..
-POSTGRES_PASSWORD=your_db_password_here docker compose up -d
-docker compose ps
-```
-
-```powershell
-# Windows PowerShell
-cd ..
-$env:POSTGRES_PASSWORD="your_db_password_here"
-docker compose up -d
-docker compose ps
-```
-
-Wait until `sweety_postgres` reports status **healthy**.
-
-To stop the container later:
-
-```bash
-docker compose down          # keeps sweety_pgdata volume
-# docker compose down -v     # removes volume and all database data
-```
-
-> **Local PostgreSQL fallback (without Docker):** If Docker is unavailable, create the `sweety_db` database on a local PostgreSQL instance and point `DATABASE_URL` in `server/.env` to `127.0.0.1:5432` (see Option B in `server/.env.example`). Stop any conflicting local PostgreSQL service on port `5432` before running Docker PostgreSQL.
-
-#### 5. Generate Prisma Client
-
-```bash
-cd server
-npx prisma generate
-```
-
-#### 6. Apply database migrations
-
-```bash
-npx prisma migrate deploy
-```
-
-#### 7. Seed the demo account
-
-```bash
-npm run seed
-```
-
-#### 8. Start the backend server
-
-```bash
-npm run dev
-```
-
-For production mode: `npm start`. The API server starts at **http://localhost:5000**.
+- **Automated frontend tests:** Add Vitest + React Testing Library coverage for timezone date helpers, form validation, and dashboard report-date switching, plus Playwright smoke tests.
+- **CSV / PDF report exports:** Allow exporting a user's selected month or date range for personal recordkeeping or clinic visits.
+- **Pagination for large histories:** Add cursor-based pagination or infinite scroll to `GET /api/readings` once a user accumulates months or years of daily entries.
+- **Per-user timezone preference:** Persist a timezone setting on the user profile instead of relying solely on a deployment-wide `APP_TIMEZONE`.
 
 ---
 
-### 2. Frontend Installation & Startup
-
-Open a second terminal at the repository root:
-
-```bash
-cd client
-npm install
-cp .env.example .env       # PowerShell: Copy-Item .env.example .env
-npm run dev
-```
-
-The Vite development server starts at **http://localhost:5173**.
-
-To create a production build:
-
-```bash
-cd client
-npm run build
-npm run preview
-```
-
-#### Implemented Frontend Routes
-
-| Route        | Access    | Purpose |
-| ------------ | --------- | ------- |
-| `/login`     | Public    | Sign in with email and password (redirects to `/dashboard` if signed in) |
-| `/register`  | Public    | Create an account (redirects to `/dashboard` if signed in) |
-| `/dashboard` | Protected | Displays daily overview, 4-slot daily progress, selected-day readings, month-to-date summary, and previous-month summary for the selected report date (default today), plus create/edit/delete controls (new readings always default to today's date) |
-| `/readings`  | Protected | Displays full reading history with `date` (`YYYY-MM-DD`) and `month` (`YYYY-MM`) filters, plus create/edit/delete controls |
-
-> **Note on reports:** Daily, month-to-date, and previous-month summaries are displayed directly on `/dashboard`. There is no separate `/reports` page.
-
----
-
-## 👤 Demo Account
-
-Running `npm run seed` from `server/` creates/refreshes a seeded demonstration user with readings across today, earlier in the current month, and the previous calendar month:
-
-- **Email:** `demo@sweety.local`
-- **Password:** `SweetyDemo2026!`
-
-**Important:**
-- This is a **public demonstration account**, not a private account.
-- Anyone with access to the repository can sign in using these credentials.
-- Re-running `npm run seed` intentionally resets the demo user's name and password back to the documented demo credentials and refreshes its seeded readings (without deleting unrelated users or readings).
-- Do not store personal, sensitive, or real health information in this account.
-
----
-
-## ⚙️ Environment Variables
-
-### Backend (`server/.env`)
-
-| Variable         | Description | Example |
-| ---------------- | ----------- | ------- |
-| `DATABASE_URL`   | PostgreSQL connection string | `postgresql://sweety_user:your_db_password_here@127.0.0.1:5432/sweety_db?schema=public` |
-| `PORT`           | Backend server port (default `5000`) | `5000` |
-| `APP_TIMEZONE`   | Canonical IANA timezone for calendar dates and validation (default `Asia/Kolkata`) | `Asia/Kolkata` |
-| `JWT_SECRET`     | Secret key for HS256 JWT signing/verification (required, non-placeholder) | *(strong random string)* |
-| `JWT_EXPIRES_IN` | JWT token lifetime (default `7d`) | `7d` |
-| `CLIENT_URL`     | Allowed frontend origin for CORS (default `http://localhost:5173`) | `http://localhost:5173` |
-
-### Frontend (`client/.env`)
-
-| Variable            | Description | Example |
-| ------------------- | ----------- | ------- |
-| `VITE_API_URL`      | Backend API base URL (defaults to `http://localhost:5000/api`) | `http://localhost:5000/api` |
-| `VITE_APP_TIMEZONE` | Canonical IANA timezone for frontend dates (**must match `APP_TIMEZONE`**) | `Asia/Kolkata` |
-
-> **Canonical Calendar Timezone (`APP_TIMEZONE` / `VITE_APP_TIMEZONE`, default `Asia/Kolkata`):** Reading dates are stored as timezone-less PostgreSQL `DATE` values (`YYYY-MM-DD`), while "today" for defaults and future-date restrictions is evaluated in `APP_TIMEZONE` / `VITE_APP_TIMEZONE` (`Intl.DateTimeFormat('en-CA', { timeZone })`) rather than `toISOString().slice(0, 10)` or arbitrary browser-local time.
-
----
-
-## 🔌 Backend API Endpoints
-
-- **Health:**
-  - `GET /api/health` — Process liveness check
-  - `GET /api/health/ready` — Live PostgreSQL configuration and connectivity check
-- **Authentication:**
-  - `POST /api/auth/register` — Register user and return JWT (`{ success, message, user, token }`)
-  - `POST /api/auth/login` — Authenticate user and return JWT (`{ success, message, user, token }`)
-  - `GET /api/auth/me` — Current authenticated user profile (`Authorization: Bearer <token>`)
-- **Readings (JWT protected):**
-  - `POST /api/readings` — Create reading (`date`, `slot`, integer `glucoseLevel` `40–600`)
-  - `GET /api/readings` — List authenticated user's readings (optional `date=YYYY-MM-DD` or `month=YYYY-MM`, mutually exclusive)
-  - `GET /api/readings/:id` — Retrieve one reading owned by the authenticated user
-  - `PATCH /api/readings/:id` — Update `glucoseLevel`, `date`, and/or `slot`
-  - `DELETE /api/readings/:id` — Delete reading (`204 No Content`)
-- **Reports (JWT protected):**
-  - `GET /api/reports/daily` — Daily report (optional `date=YYYY-MM-DD`, defaults to today in `APP_TIMEZONE`; future dates rejected)
-  - `GET /api/reports/month-to-date` — 1st of the selected date's month through the selected date (optional `date=YYYY-MM-DD`, defaults to today in `APP_TIMEZONE`)
-  - `GET /api/reports/previous-month` — Complete previous calendar month relative to the selected date (optional `date=YYYY-MM-DD`, defaults to today in `APP_TIMEZONE`)
-
----
-
-## 🧪 Testing & Development Commands
-
-### Mocked Unit/API Tests vs. Live Database Checks
-
-- **`npm test` (Jest + Supertest):** Runs the 7 backend test suites (`78` tests) with Prisma mocked in route/service specs (`health`, `config`, `schema`, `startup`, `auth`, `readings`, `reports`). These tests do not require or mutate live PostgreSQL data.
-- **`npm run db:check`:** Verifies live `DATABASE_URL` configuration and executes an actual PostgreSQL query via Prisma.
-
-### Backend (`server/`)
-
-| Command                   | Description                                      |
-| ------------------------- | ------------------------------------------------ |
-| `npm run dev`             | Start server with auto-reload (`node --watch`)   |
-| `npm start`               | Start server                                     |
-| `npm run prisma:generate` | Generate Prisma Client                           |
-| `npm run prisma:migrate`  | Run `prisma migrate dev`                         |
-| `npm run prisma:studio`   | Open Prisma Studio                               |
-| `npm run seed`            | Run `npx prisma db seed` (`prisma/seed.js`)      |
-| `npm run db:check`        | Verify live PostgreSQL connectivity              |
-| `npm test`                | Run Jest test suite                              |
-
-### Frontend (`client/`)
-
-| Command           | Description              |
-| ----------------- | ------------------------ |
-| `npm run dev`     | Start Vite dev server    |
-| `npm run build`   | Build for production     |
-| `npm run preview` | Preview production build |
-
-### Prisma Maintenance Commands
-
-```bash
-cd server
-npx prisma validate
-npx prisma generate
-npx prisma migrate deploy
-npx prisma migrate status
-```
-
----
-
-## 🗄 Database Schema
-
-Sweety uses PostgreSQL managed through **Prisma ORM** ([server/prisma/schema.prisma](server/prisma/schema.prisma)):
-
-- **`ReadingSlot`** (`reading_slot` enum): `MORNING`, `AFTER_BREAKFAST`, `AFTER_LUNCH`, `AFTER_DINNER`
-- **`User`** (`users` table): `id` (`UUID`), `name`, `email` (unique, normalized lowercase), `password` (`bcryptjs` hash), `createdAt`, `updatedAt`
-- **`Reading`** (`readings` table): `id` (`UUID`), `userId` (`UUID`, `ON DELETE CASCADE` → `users.id`), `date` (`@db.Date`), `slot` (`ReadingSlot`), `glucoseLevel` (`Int`, mg/dL), `createdAt`, `updatedAt`
-  - Unique constraint: `@@unique([userId, date, slot])`
-  - Query index: `@@index([userId, date])`
-
----
-
-## 🛠 Troubleshooting
-
-- **Docker / PostgreSQL not running (`P1001` / connection refused):** Ensure Docker Desktop is running and `docker compose ps` (from the repository root) reports `sweety_postgres` as **healthy**. On Windows, verify `DATABASE_URL` uses `127.0.0.1` instead of `localhost`.
-- **Port `5432`, `5000`, or `5173` already in use:** Stop any local PostgreSQL service using port `5432` before starting Docker Compose, or update `PORT` in `server/.env` (and matching `VITE_API_URL` in `client/.env`) if port `5000` is occupied.
-- **Missing tables / migrations (`P2021` relation does not exist):** Run `npx prisma migrate deploy` from `server/`, followed by `npm run seed` if you want the demo account populated.
-- **Startup fails with `JWT_SECRET` configuration error:** The server refuses to listen if `JWT_SECRET` is empty, missing, or left as `your_jwt_secret_here`. Set a strong non-placeholder secret in `server/.env`.
-- **`CLIENT_URL` / CORS blocked requests:** Ensure `CLIENT_URL` in `server/.env` matches the exact origin of the running frontend (for example, `http://localhost:5173`).
-- **Incorrect `DATABASE_URL` or PostgreSQL credentials (`P1000` / `P1003`):** Verify that the username (`sweety_user`), database (`sweety_db`), and password in `server/.env` match the `POSTGRES_PASSWORD` used when initializing the Docker container. If the volume already holds a different password, either match it or recreate the dev volume with `docker compose down -v`.
-- **Frontend cannot reach backend or dates look shifted:** Confirm `VITE_API_URL` in `client/.env` points to your running backend `/api` URL (default `http://localhost:5000/api`) and `VITE_APP_TIMEZONE` matches `APP_TIMEZONE` (`Asia/Kolkata`).
-
----
-
-## Notes
-
-- **Assumptions:**
-  - Single-patient tracking model where every reading belongs strictly to the authenticated user (`userId`).
-  - Glucose readings are whole integers from `40` to `600 mg/dL` across four fixed slots (`Morning`, `After Breakfast`, `After Lunch`, `After Dinner`). Enforcing `@@unique([userId, date, slot])` in PostgreSQL also guarantees a hard cap of at most four readings per day.
-  - Opening the **Log reading** modal from the dashboard always defaults its date field to today's date in the configured timezone, even while browsing historical report dates.
-- **Timezone behavior:** Reading dates are stored as timezone-less PostgreSQL `DATE` (`YYYY-MM-DD`) values, while "today" defaults and future-date checks are evaluated consistently in `APP_TIMEZONE` and `VITE_APP_TIMEZONE` (default `Asia/Kolkata`) to avoid midnight UTC shifts.
-- **Reporting date-range behavior:** The `/dashboard` report date picker defaults to today and prevents selecting future dates. Choosing a date `D` updates all three reports together:
-  - **Daily:** Readings recorded on `D`.
-  - **Month-to-date:** `1st` of `D`'s month through `D`.
-  - **Monthly (Previous month):** Complete prior calendar month relative to `D` (including January-to-December year rollover and leap-year February lengths).
-- **Informational use only:** Sweety is built for personal blood glucose tracking and assignment demonstration purposes only. It does **not** provide medical diagnosis, clinical interpretation, or treatment advice.
-- **Future improvements:**
-  - Interactive trend charts (e.g., Recharts) across daily/monthly windows.
-  - Server-side pagination on `GET /api/readings` (`page` / `limit`).
-  - Automated frontend unit and component tests (e.g., Vitest + React Testing Library).
-
----
-
-## 📄 License
-
-This project is part of a technical assignment for Kenpath Careers.
+Built cleanly for daily glucose recordkeeping — if you run into a setup issue locally, check [`server/.env.example`](server/.env.example) and `npm run db:check` first.
