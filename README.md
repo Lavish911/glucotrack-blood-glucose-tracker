@@ -4,7 +4,7 @@ A blood glucose tracking web application for diabetes patients, built as a techn
 
 ---
 
-## 🩺 Project Overview
+##  Project Overview
 
 Sweety helps patients log and review daily blood glucose readings (`mg/dL`) across four daily meal slots and track daily, month-to-date, and previous-month summaries.
 
