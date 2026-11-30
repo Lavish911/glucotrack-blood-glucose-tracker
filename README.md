@@ -16,7 +16,7 @@ Built for the **Kenpath Careers Junior Full Stack Developer — JavaScript & AI*
 
 - **Live Frontend:** https://sweety-blood-glucose-tracker-one.vercel.app
 - **Live Backend API:** https://sweety-api.vercel.app
-- **GitHub Repository:** https://github.com/Lavish911/sweety-blood-glucose-tracker
+- **GitHub Repository:** https://github.com/Lavish911/glucotrack-blood-glucose-tracker
 - **Demo Account:** `demo@sweety.local` / `SweetyDemo2026!` *(shared public workspace — see [Demo account](#demo-account))*
 
 ---
@@ -128,8 +128,8 @@ Suppose today in `APP_TIMEZONE` (`Asia/Kolkata`) is **30 November 2026**, and yo
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Lavish911/sweety-blood-glucose-tracker.git
-cd sweety-blood-glucose-tracker
+git clone https://github.com/Lavish911/glucotrack-blood-glucose-tracker.git
+cd glucotrack-blood-glucose-tracker
 ```
 
 ### 2. Start PostgreSQL (Docker option)
@@ -300,7 +300,7 @@ There is currently **no automated frontend test suite** (`client/` scripts cover
 ## Project structure
 
 ```text
-sweety-blood-glucose-tracker/
+glucotrack-blood-glucose-tracker/
 ├── client/
 │   ├── src/
 │   │   ├── components/         # Layout, modals, cards, MonthlySummary, MonthlyGlucoseTrendChart
