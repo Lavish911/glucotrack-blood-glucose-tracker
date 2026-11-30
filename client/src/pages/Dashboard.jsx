@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
 import {
   getDailyReport,
   getMonthToDateReport,
@@ -28,7 +27,6 @@ import ErrorBanner from '../components/ErrorBanner';
 import SuccessBanner from '../components/SuccessBanner';
 
 export default function Dashboard() {
-  const { user } = useAuth();
   const todayStr = getTodayInAppTimezone();
 
   const [selectedDate, setSelectedDate] = useState(todayStr);
@@ -148,7 +146,7 @@ export default function Dashboard() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-sm font-medium text-muted-green">
-            Welcome{user?.name ? `, ${user.name}` : ''}
+            Welcome back
           </p>
           <h1 className="mt-0.5 font-heading text-2xl font-bold tracking-tight text-forest sm:text-3xl">
             Glucose dashboard

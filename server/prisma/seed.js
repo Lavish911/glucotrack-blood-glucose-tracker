@@ -5,7 +5,7 @@ const { normalizeEmail } = require('../src/services/authService');
 const { getTodayDateString, parseCalendarDate } = require('../src/services/readingService');
 
 const DEMO_USER = {
-  name: 'Sweety Demo',
+  name: 'GlucoTrack Demo',
   email: 'demo@sweety.local',
   // Intentional dev/demo password reset on re-seed so documented demo login remains usable.
   password: 'SweetyDemo2026!',
