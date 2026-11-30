@@ -136,6 +136,11 @@ export default function Dashboard() {
 
   const hasLoadedReports =
     Boolean(dailyReport) && Boolean(monthToDateReport) && Boolean(previousMonthReport);
+  const isStaleDisplayedReport =
+    refreshing &&
+    hasLoadedReports &&
+    isValidCalendarDate(selectedDate) &&
+    dailyReport?.period?.startDate !== selectedDate;
 
   return (
     <div className="space-y-8">
@@ -164,16 +169,29 @@ export default function Dashboard() {
               max={todayStr}
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="rounded-md border border-border-subtle bg-warm-white px-2.5 py-1 text-sm text-ink focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/15"
+              className="rounded-md border border-border-subtle bg-warm-white px-2.5 py-1 text-sm tabular-nums text-ink transition-colors hover:border-muted-green/60 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/15"
             />
             {!isSelectedDateToday && (
               <button
                 type="button"
                 onClick={() => setSelectedDate(todayStr)}
-                className="text-xs font-semibold text-forest hover:underline focus:outline-none focus:ring-2 focus:ring-forest/25 rounded"
+                className="inline-flex min-h-[32px] items-center rounded-md border border-forest/25 bg-warm-white px-2.5 py-1 text-xs font-semibold text-forest transition-colors hover:border-forest/45 hover:bg-sand-subtle focus:outline-none focus:ring-2 focus:ring-forest/25"
               >
                 Today
               </button>
+            )}
+            {refreshing && (
+              <span
+                role="status"
+                aria-live="polite"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-green"
+              >
+                <span
+                  className="h-3 w-3 animate-spin rounded-full border-2 border-sand border-t-forest"
+                  aria-hidden="true"
+                />
+                Updating…
+              </span>
             )}
           </div>
 
@@ -203,60 +221,85 @@ export default function Dashboard() {
       {loading && !hasLoadedReports ? (
         <LoadingState message="Loading your daily and monthly reports…" />
       ) : hasLoadedReports ? (
-        <>
-          <DashboardOverview report={dailyReport} isToday={displayedIsToday} />
-
-          <DailyProgressBar
-            readings={selectedDayReadings}
-            isToday={displayedIsToday}
-            onSelectMissingSlot={(slot) => openCreateModal(slot)}
-          />
-
-          {/* Selected Date Readings */}
-          <section aria-labelledby="todays-readings-heading" className="space-y-4">
-            <div className="flex items-center justify-between gap-4">
-              <h2
-                id="todays-readings-heading"
-                className="font-heading text-lg font-semibold text-ink"
-              >
-                {displayedIsToday
-                  ? "Today's readings"
-                  : `Readings for ${formatDisplayDate(displayedDate)}`}
-              </h2>
-              <Link
-                to="/readings"
-                className="text-sm font-semibold text-forest hover:underline"
-              >
-                All readings &rarr;
-              </Link>
+        <div
+          aria-busy={refreshing}
+          className="space-y-8"
+        >
+          {isStaleDisplayedReport && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center gap-2.5 rounded-xl border border-sand bg-sand-subtle/75 px-4 py-2.5 text-xs font-medium text-forest"
+            >
+              <span
+                className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-sand border-t-forest"
+                aria-hidden="true"
+              />
+              <span>
+                Loading reports for {formatDisplayDate(selectedDate)}…
+              </span>
             </div>
+          )}
 
-            <ReadingList
+          <div
+            className={`space-y-8 transition-opacity duration-150 ${
+              isStaleDisplayedReport ? 'pointer-events-none opacity-55' : 'opacity-100'
+            }`}
+          >
+            <DashboardOverview report={dailyReport} isToday={displayedIsToday} />
+
+            <DailyProgressBar
               readings={selectedDayReadings}
-              emptyTitle={
-                displayedIsToday ? 'No readings logged today' : 'No readings logged for this date'
-              }
-              emptyDescription={
-                displayedIsToday
-                  ? 'Record your morning or post-meal reading to track today’s summary.'
-                  : 'No blood glucose readings were recorded on the selected date.'
-              }
-              emptyActionLabel={displayedIsToday ? 'Log today’s first reading' : 'Log reading'}
-              onEmptyAction={() =>
-                openCreateModal(displayedIsToday ? nextSuggestedSlot : 'MORNING')
-              }
-              onEdit={openEditModal}
-              onDelete={openDeleteConfirm}
+              isToday={displayedIsToday}
+              onSelectMissingSlot={(slot) => openCreateModal(slot)}
             />
-          </section>
 
-          <MonthlySummary
-            monthToDateReport={monthToDateReport}
-            previousMonthReport={previousMonthReport}
-          />
+            {/* Selected Date Readings */}
+            <section aria-labelledby="todays-readings-heading" className="space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <h2
+                  id="todays-readings-heading"
+                  className="font-heading text-lg font-semibold text-ink"
+                >
+                  {displayedIsToday
+                    ? "Today's readings"
+                    : `Readings for ${formatDisplayDate(displayedDate)}`}
+                </h2>
+                <Link
+                  to="/readings"
+                  className="text-sm font-semibold text-forest hover:underline"
+                >
+                  All readings &rarr;
+                </Link>
+              </div>
 
-          <MonthlyGlucoseTrendChart report={monthToDateReport} />
-        </>
+              <ReadingList
+                readings={selectedDayReadings}
+                emptyTitle={
+                  displayedIsToday ? 'No readings logged today' : 'No readings logged for this date'
+                }
+                emptyDescription={
+                  displayedIsToday
+                    ? 'Record your morning or post-meal reading to track today’s summary.'
+                    : 'No blood glucose readings were recorded on the selected date.'
+                }
+                emptyActionLabel={displayedIsToday ? 'Log today’s first reading' : 'Log reading'}
+                onEmptyAction={() =>
+                  openCreateModal(displayedIsToday ? nextSuggestedSlot : 'MORNING')
+                }
+                onEdit={openEditModal}
+                onDelete={openDeleteConfirm}
+              />
+            </section>
+
+            <MonthlySummary
+              monthToDateReport={monthToDateReport}
+              previousMonthReport={previousMonthReport}
+            />
+
+            <MonthlyGlucoseTrendChart report={monthToDateReport} />
+          </div>
+        </div>
       ) : null}
 
       <ReadingFormModal {...formProps} />

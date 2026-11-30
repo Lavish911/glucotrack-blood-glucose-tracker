@@ -23,7 +23,7 @@ export default function StatCard({
         {label}
       </p>
       <div className="mt-2 flex items-baseline gap-1.5">
-        <span className="font-heading text-2xl font-bold text-ink sm:text-3xl">
+        <span className="font-heading text-2xl font-bold tabular-nums text-ink sm:text-3xl">
           {value ?? '—'}
         </span>
         {unit && hasNumericValue && (

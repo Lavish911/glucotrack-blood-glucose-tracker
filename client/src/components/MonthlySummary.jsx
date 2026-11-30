@@ -35,21 +35,21 @@ function PeriodSummaryCard({ title, report }) {
       <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
         <div>
           <dt className="text-xs text-ink-muted">Readings</dt>
-          <dd className="mt-1 font-heading text-xl font-bold text-ink">
+          <dd className="mt-1 font-heading text-xl font-bold tabular-nums text-ink">
             {summary.readingCount}
           </dd>
         </div>
 
         <div>
           <dt className="text-xs text-ink-muted">Days logged</dt>
-          <dd className="mt-1 font-heading text-xl font-bold text-ink">
+          <dd className="mt-1 font-heading text-xl font-bold tabular-nums text-ink">
             {summary.daysWithReadings}
           </dd>
         </div>
 
         <div className="col-span-2 sm:col-span-1">
           <dt className="text-xs text-ink-muted">Average</dt>
-          <dd className="mt-1 flex items-baseline gap-1 font-heading text-xl font-bold text-forest">
+          <dd className="mt-1 flex items-baseline gap-1 font-heading text-xl font-bold tabular-nums text-forest">
             <span>{formatGlucoseStat(summary.averageGlucose)}</span>
             {summary.averageGlucose !== null && (
               <span className="font-body text-xs font-medium text-ink-muted">
@@ -61,7 +61,7 @@ function PeriodSummaryCard({ title, report }) {
 
         <div>
           <dt className="text-xs text-ink-muted">Minimum</dt>
-          <dd className="mt-1 flex items-baseline gap-1 font-heading text-lg font-semibold text-ink">
+          <dd className="mt-1 flex items-baseline gap-1 font-heading text-lg font-semibold tabular-nums text-ink">
             <span>{formatGlucoseStat(summary.minimumGlucose)}</span>
             {summary.minimumGlucose !== null && (
               <span className="font-body text-xs font-normal text-ink-muted">
@@ -73,7 +73,7 @@ function PeriodSummaryCard({ title, report }) {
 
         <div>
           <dt className="text-xs text-ink-muted">Maximum</dt>
-          <dd className="mt-1 flex items-baseline gap-1 font-heading text-lg font-semibold text-ink">
+          <dd className="mt-1 flex items-baseline gap-1 font-heading text-lg font-semibold tabular-nums text-ink">
             <span>{formatGlucoseStat(summary.maximumGlucose)}</span>
             {summary.maximumGlucose !== null && (
               <span className="font-body text-xs font-normal text-ink-muted">

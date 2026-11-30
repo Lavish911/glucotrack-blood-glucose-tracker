@@ -68,7 +68,7 @@ export default function DailyProgressBar({
                   <p className="text-xs font-semibold text-forest">
                     {slotItem.label}
                   </p>
-                  <p className="mt-0.5 font-heading text-base font-bold text-ink">
+                  <p className="mt-0.5 font-heading text-base font-bold tabular-nums text-ink">
                     {entry.glucoseLevel}{' '}
                     <span className="text-xs font-medium text-ink-muted">
                       mg/dL

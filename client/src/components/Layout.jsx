@@ -8,7 +8,7 @@ const NAV_ITEMS = [
 ];
 
 /**
- * Authenticated application shell with Sweety branding, responsive navigation,
+ * Authenticated application shell with GlucoTrack branding, responsive navigation,
  * authenticated user's name, logout button, and main content area.
  */
 export default function Layout() {
@@ -33,13 +33,27 @@ export default function Layout() {
               className="flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-forest/40 rounded-md"
             >
               <span
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-forest font-heading text-sm font-bold text-warm-white"
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-forest"
                 aria-hidden="true"
               >
-                S
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 32 32"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M5 18.5h4.5l2.7-7 4 11 3-7H26"
+                    stroke="#E8DCC4"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <circle cx="26" cy="15.5" r="2.2" fill="#FFFFFF" />
+                </svg>
               </span>
               <span className="font-heading text-lg font-bold tracking-tight text-forest">
-                Sweety
+                GlucoTrack
               </span>
             </Link>
 
@@ -132,7 +146,7 @@ export default function Layout() {
                   to={item.to}
                   onClick={() => setMobileMenuOpen(false)}
                   className={({ isActive }) =>
-                    `font-heading rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                    `font-heading flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                       isActive
                         ? 'bg-sand/75 font-semibold text-forest'
                         : 'text-ink-muted hover:bg-warm-white hover:text-ink'
@@ -146,7 +160,7 @@ export default function Layout() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="mt-2 w-full rounded-lg border border-border-subtle bg-warm-white px-3 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-sand-subtle hover:text-forest sm:hidden"
+                className="mt-2 flex min-h-[44px] w-full items-center rounded-lg border border-border-subtle bg-warm-white px-3 py-2 text-left text-sm font-medium text-ink transition-colors hover:bg-sand-subtle hover:text-forest sm:hidden"
               >
                 Logout
               </button>
@@ -163,7 +177,11 @@ export default function Layout() {
       {/* Footer */}
       <footer className="mt-auto border-t border-border-subtle bg-warm-white">
         <div className="mx-auto max-w-5xl px-4 py-4 text-center text-xs text-ink-muted sm:px-6">
-          Sweety — Blood Glucose Tracker
+          <span className="font-medium text-ink">GlucoTrack — Blood Glucose Tracker</span>
+          <span className="hidden sm:inline"> · </span>
+          <span className="block sm:inline">
+            Track your readings. Understand your trends. Stay informed.
+          </span>
         </div>
       </footer>
     </div>

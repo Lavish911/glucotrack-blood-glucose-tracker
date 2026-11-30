@@ -1,5 +1,6 @@
 {
-  "name": "sweety-client",
+  "name": "glucotrack-client",
+  "description": "GlucoTrack - Blood Glucose Tracker frontend application",
   "private": true,
   "version": "1.0.0",
   "type": "module",

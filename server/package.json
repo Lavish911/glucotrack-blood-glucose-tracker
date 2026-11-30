@@ -1,7 +1,7 @@
 {
-  "name": "sweety-server",
+  "name": "glucotrack-server",
   "version": "1.0.0",
-  "description": "Sweety Blood Glucose Tracker - Backend API",
+  "description": "GlucoTrack - Blood Glucose Tracker backend API",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",

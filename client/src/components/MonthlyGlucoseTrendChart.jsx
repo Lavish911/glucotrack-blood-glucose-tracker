@@ -181,7 +181,7 @@ function TrendTooltip({ active, payload }) {
                 />
                 <span>{meta?.label || getSlotLabel(entry.dataKey)}</span>
               </span>
-              <span className="font-heading font-semibold text-ink">
+              <span className="font-heading font-semibold tabular-nums text-ink">
                 {entry.value} <span className="font-body font-normal text-ink-muted">mg/dL</span>
               </span>
             </li>
@@ -264,7 +264,11 @@ export default function MonthlyGlucoseTrendChart({ report }) {
           </div>
 
           {/* Chart Canvas */}
-          <div className="mt-4 h-64 w-full min-w-0 sm:h-72">
+          <div
+            role="img"
+            aria-label={`Month-to-date glucose trend chart for ${period?.label || 'the selected period'} showing ${readings.length} individual reading${readings.length === 1 ? '' : 's'}`}
+            className="mt-4 h-64 w-full min-w-0 sm:h-72"
+          >
             <ResponsiveContainer width="100%" height="100%" minWidth={240} minHeight={220}>
               <LineChart
                 data={chartData}
@@ -280,6 +284,7 @@ export default function MonthlyGlucoseTrendChart({ report }) {
                   type="number"
                   domain={xDomain}
                   ticks={dayTicks}
+                  interval="preserveStartEnd"
                   allowDecimals={false}
                   tickFormatter={(day) => formatAxisDay(yearMonth, Number(day))}
                   tick={{ fill: '#667085', fontSize: 12 }}

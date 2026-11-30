@@ -11,20 +11,20 @@ export default function AuthLayout({
   return (
     <div className="flex min-h-screen flex-col justify-center bg-soft-neutral px-4 py-10 sm:px-6">
       <div className="mx-auto w-full max-w-md">
-        {/* Sweety Brand Header */}
+        {/* GlucoTrack Brand Header */}
         <div className="mb-8 text-center">
           <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full bg-sand/70 px-3.5 py-1 text-xs font-semibold tracking-wide text-forest">
             <span
               className="h-2 w-2 rounded-full bg-forest"
               aria-hidden="true"
             />
-            Sweety Health
+            Blood Glucose Tracker
           </div>
           <h1 className="font-heading text-3xl font-bold tracking-tight text-forest">
-            Sweety
+            GlucoTrack
           </h1>
           <p className="mt-1.5 text-sm text-ink-muted">
-            Personal Blood Glucose Tracker
+            Track your readings. Understand your trends. Stay informed.
           </p>
         </div>
 

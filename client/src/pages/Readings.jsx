@@ -139,7 +139,7 @@ export default function Readings() {
               type="button"
               onClick={() => setFilterMode(mode.id)}
               aria-pressed={filterMode === mode.id}
-              className={`font-heading rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`font-heading min-h-[34px] rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-forest/30 ${
                 filterMode === mode.id
                   ? 'bg-sand/75 text-forest'
                   : 'text-ink-muted hover:text-ink'
@@ -159,7 +159,7 @@ export default function Readings() {
                 max={todayStr}
                 value={dateFilter}
                 onChange={(e) => setDateFilter(e.target.value)}
-                className="rounded-lg border border-border-subtle bg-warm-white px-3 py-1.5 text-sm text-ink focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/15"
+                className="rounded-lg border border-border-subtle bg-warm-white px-3 py-1.5 text-sm tabular-nums text-ink transition-colors hover:border-muted-green/60 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/15"
               />
             </label>
           )}
@@ -173,7 +173,7 @@ export default function Readings() {
                 placeholder="YYYY-MM"
                 value={monthFilter}
                 onChange={(e) => setMonthFilter(e.target.value)}
-                className="rounded-lg border border-border-subtle bg-warm-white px-3 py-1.5 text-sm text-ink focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/15"
+                className="rounded-lg border border-border-subtle bg-warm-white px-3 py-1.5 text-sm text-ink transition-colors hover:border-muted-green/60 focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/15"
               />
             </label>
           )}
@@ -182,7 +182,7 @@ export default function Readings() {
             <button
               type="button"
               onClick={() => setFilterMode('all')}
-              className="text-xs font-semibold text-forest hover:underline"
+              className="inline-flex min-h-[34px] items-center rounded-md border border-forest/20 bg-warm-white px-2.5 py-1 text-xs font-semibold text-forest transition-colors hover:border-forest/40 hover:bg-sand-subtle focus:outline-none focus:ring-2 focus:ring-forest/25"
             >
               Clear filter
             </button>

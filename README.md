@@ -1,11 +1,13 @@
-# Sweety — Blood Glucose Tracker
+# GlucoTrack — Blood Glucose Tracker
 
-A full-stack web application for logging daily blood glucose readings across four meal-time slots, browsing reading history, and reviewing daily and monthly summary reports with an interactive trend chart.
+> **Track your readings. Understand your trends. Stay informed.**
+
+GlucoTrack is a full-stack web application for logging and reviewing daily blood glucose readings across four meal-time slots, browsing historical records, and reviewing daily and monthly summary reports alongside an interactive trend chart.
 
 Built for the **Kenpath Careers Junior Full Stack Developer — JavaScript & AI** assignment.
 
 > [!NOTE]
-> Sweety is a personal **tracking and reporting** tool only. It calculates descriptive statistics (counts, averages, minimums, and maximums) from recorded readings and does **not** set medical targets, interpret clinical ranges, diagnose conditions, or recommend treatment.
+> GlucoTrack is a personal **tracking and reporting** tool only. It calculates descriptive statistics (counts, averages, minimums, and maximums) from recorded readings and does **not** set medical targets, interpret clinical ranges, diagnose conditions, or recommend treatment.
 
 ![Stack](https://img.shields.io/badge/Stack-React%2019%20%7C%20Express%205%20%7C%20Prisma%206%20%7C%20PostgreSQL-1F3D2B)
 ![Charts](https://img.shields.io/badge/Charts-Recharts%203-2E6F40)
@@ -21,9 +23,9 @@ Built for the **Kenpath Careers Junior Full Stack Developer — JavaScript & AI*
 
 ## Visual preview
 
-![Sweety dashboard overview and monthly Recharts trend chart](docs/screenshots/dashboard-overview-and-chart-desktop.png)
+![GlucoTrack dashboard overview and monthly Recharts trend chart](docs/screenshots/dashboard-overview-and-chart-desktop.png)
 
-*Desktop dashboard showing today's summary cards, 4-slot completion bar, monthly comparison cards, and the Recharts month-to-date trend chart.*
+*GlucoTrack desktop dashboard showing today's summary cards, 4-slot completion bar, monthly comparison cards, and the Recharts month-to-date trend chart.*
 
 ---
 
@@ -58,18 +60,19 @@ Built for the **Kenpath Careers Junior Full Stack Developer — JavaScript & AI*
 
 ## Screenshots and walkthrough
 
-All visual assets below were captured against the live production deployment.
+All visual assets below capture the updated GlucoTrack UI.
 
 | View | Preview |
 | --- | --- |
-| Interactive trend tooltip | [![Trend chart tooltip on 15 Nov 2026](docs/screenshots/dashboard-trend-tooltip-desktop.png)](docs/screenshots/dashboard-trend-tooltip-desktop.png) |
-| Historical report date (`15 Nov 2026`) | [![Historical report date view with Today reset](docs/screenshots/dashboard-historical-date-desktop.png)](docs/screenshots/dashboard-historical-date-desktop.png) |
-| Log reading modal | [![Add reading modal defaulting to today's date](docs/screenshots/add-reading-modal-desktop.png)](docs/screenshots/add-reading-modal-desktop.png) |
-| Readings history & filters | [![Readings page with date and month filters](docs/screenshots/readings-history-desktop.png)](docs/screenshots/readings-history-desktop.png) |
-| Sign-in screen | [![Sign-in page](docs/screenshots/login-desktop.png)](docs/screenshots/login-desktop.png) |
-| Mobile dashboard (`375px`) | [![Mobile dashboard layout at 375px](docs/screenshots/dashboard-mobile.png)](docs/screenshots/dashboard-mobile.png) |
+| GlucoTrack sign-in screen | [![GlucoTrack sign-in page](docs/screenshots/login-desktop.png)](docs/screenshots/login-desktop.png) |
+| Interactive trend chart & tooltip | [![GlucoTrack trend chart tooltip on 15 Nov 2026](docs/screenshots/dashboard-trend-tooltip-desktop.png)](docs/screenshots/dashboard-trend-tooltip-desktop.png) |
+| Historical report date (`15 Nov 2026`) | [![GlucoTrack historical report date view with Today reset](docs/screenshots/dashboard-historical-date-desktop.png)](docs/screenshots/dashboard-historical-date-desktop.png) |
+| Reading management & filters | [![GlucoTrack readings page with date and month filters](docs/screenshots/readings-history-desktop.png)](docs/screenshots/readings-history-desktop.png) |
+| Add reading modal | [![GlucoTrack add reading modal defaulting to today's date](docs/screenshots/add-reading-modal-desktop.png)](docs/screenshots/add-reading-modal-desktop.png) |
+| Edit reading modal | [![GlucoTrack edit reading modal](docs/screenshots/edit-reading-modal-desktop.png)](docs/screenshots/edit-reading-modal-desktop.png) |
+| Mobile dashboard (`375px`) | [![GlucoTrack mobile dashboard layout at 375px](docs/screenshots/dashboard-mobile.png)](docs/screenshots/dashboard-mobile.png) |
 
-**End-to-end walkthrough video:** [`docs/demo/sweety-demo-walkthrough.webm`](docs/demo/sweety-demo-walkthrough.webm) *(2m 29s silent visual capture, ~9.1 MB — covers login, dashboard summaries, interactive trend chart, historical date selection and `Today` reset, `/readings` filters, modal create/edit/delete, and mobile view).*
+**End-to-end walkthrough video:** [`docs/demo/glucotrack-demo-walkthrough.webm`](docs/demo/glucotrack-demo-walkthrough.webm) *(2m 19s silent visual walkthrough, ~9.9 MiB — covers demo login, GlucoTrack dashboard summaries, interactive trend chart, historical date selection and `Today` reset, `/readings` management & filters, add/edit/delete CRUD flow, and mobile responsiveness).*
 
 ---
 
@@ -102,7 +105,7 @@ Both frontend date formatting and backend date validation operate on explicit `Y
 
 ## How report dates behave
 
-Sweety decouples **viewing historical reports** from **logging a new reading**:
+GlucoTrack decouples **viewing historical reports** from **logging a new reading**:
 
 Suppose today in `APP_TIMEZONE` (`Asia/Kolkata`) is **30 November 2026**, and you set the dashboard **Report date** picker to **15 November 2026** (`2026-11-15`):
 
@@ -211,7 +214,7 @@ You can sign in immediately on the live site (or after running `npm run seed` lo
 - **Password:** `SweetyDemo2026!`
 
 > [!IMPORTANT]
-> The hosted demo credentials point to a shared public demo workspace seeded with sample readings. Anyone using those credentials can add, edit, or delete readings inside that account. Register a personal account on `/register` if you want an isolated workspace.
+> The hosted demo credentials (`demo@sweety.local` / `SweetyDemo2026!`) are retained from the original project setup and point to a shared public demo workspace seeded with sample readings. Anyone using those credentials can add, edit, or delete readings inside that account. Register a personal account on `/register` if you want an isolated workspace.
 
 ---
 
@@ -311,8 +314,8 @@ sweety-blood-glucose-tracker/
 │   └── vercel.json             # SPA fallback rewrite
 ├── docs/
 │   ├── demo/
-│   │   └── sweety-demo-walkthrough.webm
-│   └── screenshots/            # Current production desktop & mobile screenshots
+│   │   └── glucotrack-demo-walkthrough.webm
+│   └── screenshots/            # GlucoTrack desktop & mobile screenshots
 ├── server/
 │   ├── prisma/
 │   │   ├── migrations/         # Initial PostgreSQL migration
@@ -352,4 +355,4 @@ sweety-blood-glucose-tracker/
 
 ---
 
-Built cleanly for daily glucose recordkeeping — if you run into a setup issue locally, check [`server/.env.example`](server/.env.example) and `npm run db:check` first.
+GlucoTrack — *Track your readings. Understand your trends. Stay informed.* If you run into a setup issue locally, check [`server/.env.example`](server/.env.example) and run `npm run db:check` inside `server/`.

@@ -45,7 +45,7 @@ export default function FormField({
           } ${
             error
               ? 'border-error focus:border-error focus:ring-error/20'
-              : 'border-border-subtle focus:border-forest focus:ring-forest/15'
+              : 'border-border-subtle hover:border-muted-green/60 focus:border-forest focus:ring-forest/15'
           }`}
         />
 
@@ -53,9 +53,10 @@ export default function FormField({
           <button
             type="button"
             onClick={onToggleReveal}
+            disabled={disabled}
             aria-label={isRevealed ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
             aria-pressed={isRevealed}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-xs font-medium text-muted-green hover:bg-soft-neutral hover:text-forest focus:outline-none focus:ring-2 focus:ring-forest/20"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-xs font-medium text-muted-green transition-colors hover:bg-soft-neutral hover:text-forest focus:outline-none focus:ring-2 focus:ring-forest/20 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isRevealed ? 'Hide' : 'Show'}
           </button>
