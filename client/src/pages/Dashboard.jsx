@@ -20,6 +20,7 @@ import DashboardOverview from '../components/DashboardOverview';
 import DailyProgressBar from '../components/DailyProgressBar';
 import ReadingList from '../components/ReadingList';
 import MonthlySummary from '../components/MonthlySummary';
+import MonthlyGlucoseTrendChart from '../components/MonthlyGlucoseTrendChart';
 import ReadingFormModal from '../components/ReadingFormModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import LoadingState from '../components/LoadingState';
@@ -253,6 +254,8 @@ export default function Dashboard() {
             monthToDateReport={monthToDateReport}
             previousMonthReport={previousMonthReport}
           />
+
+          <MonthlyGlucoseTrendChart report={monthToDateReport} />
         </>
       ) : null}
 
